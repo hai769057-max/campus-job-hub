@@ -389,7 +389,13 @@
           </div>
           <!-- Exam & Interview Filter Status Bar -->
           <div class="exam-filter-strip">
-            <span class="strip-label">考核状态筛选：</span>
+            <span class="strip-label">网申与考核筛选：</span>
+            <select id="filterOpenStatus" class="compact-sel">
+              <option value="all">网申状态（全部）</option>
+              <option value="实时开放/可投">🟢 实时开放 / 可投</option>
+              <option value="分批补录·以官网为准">🟡 分批补录 / 以官网为准</option>
+              <option value="秋招已截止·待春招">⚪ 秋招已截止 · 等春招</option>
+            </select>
             <select id="filterExamMode" class="compact-sel">
               <option value="all">考核形式（全部）</option>
               <option value="笔试+面试">笔试 + 面试都有</option>
@@ -411,6 +417,7 @@
             </select>
           </div>
           <div class="filter-toggles">
+            <label class="check-label"><input type="checkbox" id="filterHideClosed" /> 🚫 隐藏秋招已截止企业</label>
             <label class="check-label"><input type="checkbox" id="filterUrgent" /> 仅看 7 天内截止</label>
             <label class="check-label"><input type="checkbox" id="filterStarred" /> 仅看星标收藏</label>
             <label class="check-label"><input type="checkbox" id="filterHighMatchOnly" /> 🎯 仅看专业高匹配（≥75%）</label>
@@ -427,7 +434,7 @@
                   <th>企业与岗位 / 专业匹配</th>
                   <th>行业 / 学历</th>
                   <th>考核流程与笔试主要考什么</th>
-                  <th>截止日期</th>
+                  <th>网申状态 / 批次节点</th>
                   <th>投递状态</th>
                   <th style="text-align:right;">操作</th>
                 </tr>

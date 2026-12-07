@@ -41,12 +41,12 @@
   };
 
   const LS = {
-    jobs: 'campus_hub_static_jobs_v2',
+    jobs: 'campus_hub_static_jobs_v3',
     platforms: 'campus_hub_static_platforms_v1',
     settings: 'campus_hub_static_settings_v1',
     profile: 'campus_hub_static_profile_v1',
     resumeDraft: 'campus_hub_static_resume_v1',
-    cloudMeta: 'campus_hub_static_cloud_meta_v2',
+    cloudMeta: 'campus_hub_static_cloud_meta_v3',
   };
 
   function readLS(k, fb) {
@@ -88,11 +88,25 @@
     return Math.ceil((t.getTime() - Date.now()) / 86400000);
   }
 
+  function openStatusBadge(j) {
+    const st = j.open_status || '分批补录·以官网为准';
+    let pill = '';
+    if (st.includes('实时开放')) {
+      pill = `<span class="tag tag-green">🟢 ${esc(st)}</span>`;
+    } else if (st.includes('已截止')) {
+      pill = `<span class="tag tag-red">⚪ ${esc(st)}</span>`;
+    } else {
+      pill = `<span class="tag tag-amber">🟡 ${esc(st)}</span>`;
+    }
+    const dlHtml = j.deadline ? `<div style="margin-top:4px;">${deadlineBadge(j.deadline)}</div>` : '';
+    const hintHtml = j.next_batch_hint ? `<div class="muted small" style="margin-top:4px;max-width:190px;line-height:1.4;">${esc(j.next_batch_hint)}</div>` : '';
+    return `${pill}${dlHtml}${hintHtml}`;
+  }
   function deadlineBadge(dl) {
-    if (!dl) return `<span class="deadline-badge dl-normal">长期/待定</span>`;
+    if (!dl) return `<span class="deadline-badge dl-normal">以官网实时批次为准</span>`;
     const left = daysLeft(dl);
     if (left === null) return `<span class="deadline-badge dl-normal">${esc(dl)}</span>`;
-    if (left < 0) return `<span class="deadline-badge dl-expired">已截止 (${dl})</span>`;
+    if (left < 0) return `<span class="deadline-badge dl-expired">秋招已截止 (${dl})</span>`;
     if (left === 0) return `<span class="deadline-badge dl-urgent">🔥 今天截止</span>`;
     if (left <= 3) return `<span class="deadline-badge dl-urgent">🔥 剩 ${left} 天 (${dl})</span>`;
     if (left <= 7) return `<span class="deadline-badge dl-warn">⏰ 剩 ${left} 天 (${dl})</span>`;
@@ -390,9 +404,10 @@
               <div class="muted small" style="margin-top:2px;">${esc(j.title)}</div>
               <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:6px;">
                 <span class="match-badge ${m.cls}">${esc(m.level)}</span>
+                <span class="tag ${String(j.open_status || '').includes('实时') ? 'tag-green' : String(j.open_status || '').includes('已截止') ? 'tag-red' : 'tag-amber'}">${esc(j.open_status || '以官网为准')}</span>
                 <span class="tag">${esc(j.industry)}</span>
-                ${deadlineBadge(j.deadline)}
               </div>
+              ${j.next_batch_hint ? `<div class="muted small" style="margin-top:4px;">📅 ${esc(j.next_batch_hint)}</div>` : ''}
             </div>
             <div class="match-score-box">
               <div class="match-score-num" style="color:${m.score >= 80 ? '#047857' : m.score >= 65 ? '#4338ca' : '#b45309'};">${m.score}%</div>
@@ -486,6 +501,8 @@
     const examMode = document.getElementById('filterExamMode').value;
     const interviewFormat = document.getElementById('filterInterviewFormat').value;
     const blindMode = document.getElementById('filterBlindMode').value;
+    const openStatus = document.getElementById('filterOpenStatus').value;
+    const hideClosed = document.getElementById('filterHideClosed').checked;
     const urgent = document.getElementById('filterUrgent').checked;
     const starred = document.getElementById('filterStarred').checked;
     const highMatchOnly = document.getElementById('filterHighMatchOnly').checked;
@@ -493,11 +510,13 @@
     let list = state.jobs
       .map((j) => ({ ...j, _match: evaluateMajorMatch(j) }))
       .filter((j) => {
-        if (q && !`${j.company} ${j.title} ${j.cities} ${j.tags} ${j.summary} ${j.notes} ${j.written_exam_content}`.toLowerCase().includes(q)) return false;
+        if (q && !`${j.company} ${j.title} ${j.cities} ${j.tags} ${j.summary} ${j.notes} ${j.written_exam_content} ${j.next_batch_hint}`.toLowerCase().includes(q)) return false;
         if (ind !== 'all' && j.industry !== ind) return false;
         if (deg !== 'all' && !String(j.degree || '').includes(deg)) return false;
         if (rtype !== 'all' && j.recruit_type !== rtype) return false;
         if (stype !== 'all' && j.source_type !== stype) return false;
+        if (openStatus !== 'all' && (j.open_status || '分批补录·以官网为准') !== openStatus) return false;
+        if (hideClosed && String(j.open_status || '').includes('已截止')) return false;
         if (examMode !== 'all' && (j.exam_mode || '笔试+面试') !== examMode) return false;
         if (interviewFormat !== 'all' && (j.interview_format || '半结构化') !== interviewFormat) return false;
         if (blindMode !== 'all' && (j.blind_mode || '非盲面') !== blindMode) return false;
@@ -559,7 +578,7 @@
               </div>
               <div class="exam-detail-text"><strong>笔试：</strong>${esc(j.written_exam_content || '详见官方公告')}</div>
             </td>
-            <td>${deadlineBadge(j.deadline)}</td>
+            <td>${openStatusBadge(j)}</td>
             <td>
               <select class="status-select status-${esc(j.status)}" data-st="${j.id}">
                 ${STATUS_META.map((s) => `<option value="${s.key}" ${j.status === s.key ? 'selected' : ''}>${s.label}</option>`).join('')}
@@ -871,7 +890,7 @@
     document.getElementById('btnSelectTopPlatforms').addEventListener('click', () => { state.selectedPlatforms = new Set(['ncss-24365', 'nowcoder', 'shixiseng', 'iguopin']); renderPlatforms(); });
     document.getElementById('btnClearSelectedPlatforms').addEventListener('click', () => { state.selectedPlatforms.clear(); renderPlatforms(); });
 
-    ['filterQ', 'filterIndustry', 'filterDegree', 'filterRecruitType', 'filterSourceType', 'filterSort', 'filterExamMode', 'filterInterviewFormat', 'filterBlindMode', 'filterUrgent', 'filterStarred', 'filterHighMatchOnly'].forEach((id) => {
+    ['filterQ', 'filterIndustry', 'filterDegree', 'filterRecruitType', 'filterSourceType', 'filterSort', 'filterOpenStatus', 'filterHideClosed', 'filterExamMode', 'filterInterviewFormat', 'filterBlindMode', 'filterUrgent', 'filterStarred', 'filterHighMatchOnly'].forEach((id) => {
       const el = document.getElementById(id);
       if (el) el.addEventListener(id === 'filterQ' ? 'input' : 'change', renderJobsTable);
     });
