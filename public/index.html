@@ -257,7 +257,14 @@
                 <option value="东北">东北（吉林）</option>
                 <option value="华北西北">华北/西北（京沪/陕西）</option>
               </select>
+              <select id="talentStatusFilter" class="compact-sel">
+                <option value="all">时间状态（全部）</option>
+                <option value="正在开放/全年可领">🟢 正在报名 / 全年可申领</option>
+                <option value="分批滚动/等2027春批">🟡 分批滚动 / 等2027春批</option>
+                <option value="2027主批已截止">⚪ 2027主批已截止</option>
+              </select>
               <label class="check-label"><input type="checkbox" id="chkNoExamOnly" /> ⚡ 仅看免笔试/考核面试</label>
+              <label class="check-label"><input type="checkbox" id="chkHideClosedTalent" /> 🚫 隐藏主批已截止</label>
             </div>
           </div>
           <div class="talent-grid" id="talentProgramsGrid"></div>
@@ -267,7 +274,7 @@
           <div class="card-head-row">
             <div>
               <h3>🏫 全国 26 所重点 211 高校官方就业信息网专版（校招最上游一手源）</h3>
-              <p class="muted small">已精选全国各地区重点 211 院校官方就业网（按农林、财经经管、综合师范、理工分类），央国企宣讲会、选调生与人才引进通常最先发布在这里</p>
+              <p class="muted small">📅 <strong>当前时间节点（2026年12月）</strong>：处于秋招补录与科研院所/地方人才引进滚动发布期；下一波<strong>春招宣讲会与大型双选会高峰预计在 2027年2月底–4月中旬</strong>。</p>
             </div>
             <div class="pill-tabs" id="uniCategoryTabs">
               <button class="pill active" data-ucat="all">全部211高校(26)</button>
