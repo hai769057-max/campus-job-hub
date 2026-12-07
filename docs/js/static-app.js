@@ -20,6 +20,7 @@
   const VIEW_TITLES = {
     hub: ['主流招聘网站聚合搜索', '阿盟本硕校招雷达 · 14大主流渠道一站直达，统一追踪网申'],
     match: ['🎯 专业匹配度预测', '根据你的学历、专业方向与加分技能，智能测算每家企业的投递匹配分与备考重点'],
+    salary: ['💰 本硕校招薪资行情与 Offer 对比', '对比各行业本硕参考年包、隐性福利与真实时薪性价比，帮你做出最优 Offer 决策'],
     resume: ['✍️ GitHub 开源简历技巧 Skill & 一键定制生成', '基于 Google XYZ / STAR 法则与高星开源校招简历指南，按银行/央国企/大厂定向生成一页纸简历'],
     jobs: ['招聘企业信息库', '支持按考核形式（笔试/仅面试）、面试形式（结构化/无领导）、盲面类型多维精准筛选'],
     kanban: ['个人投递进度看板', '拖拽或一键切换状态，全程跟进网申、笔试、面试与 Offer'],
@@ -285,6 +286,7 @@
     document.getElementById('pageTitle').textContent = t;
     document.getElementById('pageSubtitle').textContent = sub;
     if (v === 'match') renderMatchView();
+    if (v === 'salary') renderSalaryView();
     if (v === 'resume') renderResumeStudio();
     if (v === 'jobs') renderJobsTable();
     if (v === 'kanban') renderKanban();
@@ -1019,6 +1021,28 @@
       saveAndRenderResume();
       toast('已按开源 XYZ/STAR 法则完成优化生成与体检！', 'success');
     });
+
+    // Salary view wiring
+    document.getElementById('btnCalcOffers').addEventListener('click', calcAndRenderOfferCompare);
+    document.getElementById('btnPresetOfferCompare').addEventListener('click', () => {
+      document.getElementById('oaName').value = '农发行/六大行省分行（示例）';
+      document.getElementById('oaMonthly').value = 13500;
+      document.getElementById('oaMonths').value = 15;
+      document.getElementById('oaFund').value = 12;
+      document.getElementById('oaBonus').value = 26000;
+      document.getElementById('oaHours').value = 42;
+      document.getElementById('obName').value = '互联网大厂/科技民企（示例）';
+      document.getElementById('obMonthly').value = 23000;
+      document.getElementById('obMonths').value = 15;
+      document.getElementById('obFund').value = 7;
+      document.getElementById('obBonus').value = 12000;
+      document.getElementById('obHours').value = 58;
+      calcAndRenderOfferCompare();
+      toast('已载入经典对比并重新测算', 'success');
+    });
+    ['salFilterIndustry', 'salSort'].forEach((id) => {
+      document.getElementById(id).addEventListener('change', renderSalaryTable);
+    });
     document.getElementById('resTrack').addEventListener('change', saveAndRenderResume);
     document.getElementById('btnCopyResumeMd').addEventListener('click', async () => {
       const md = buildResumeMarkdown(readResumeForm());
@@ -1026,6 +1050,220 @@
       toast('已复制 Markdown 格式简历，可直接粘贴使用', 'success');
     });
     document.getElementById('btnPrintResume').addEventListener('click', () => window.print());
+  }
+
+  // ===== Salary Insights & Offer Comparator =====
+  const SALARY_BENCHMARKS = [
+    {
+      title: '🌾 涉农央国企 / 政策性银行 / 农科院（农林经管热门）',
+      highlight: true,
+      bachelor: '12w – 20w / 年',
+      master: '16w – 30w / 年',
+      structure: '基本月薪 + 季度/年终绩效 + 满额12%双边公积金 + 企业年金 + 食堂/房补',
+      wlb: 'WLB 优秀（40–45h/周）· 稳定性极高',
+      tip: '农发行、农行、中粮、先正达、农科院的隐性福利（六险二金+食堂+落户/编制）折合现金往往相当于多出 4w–7w/年。',
+    },
+    {
+      title: '💻 互联网 / AI 大模型 / 科技大厂',
+      highlight: false,
+      bachelor: '22w – 38w / 年',
+      master: '30w – 60w+ / 年',
+      structure: '高月薪（15–16薪）+ 签字费/股票期权 + 房补餐补（AI算法岗顶薪更高）',
+      wlb: '强度偏高（50–65h/周）· 现金成长快',
+      tip: '研发与算法岗起薪最高；商业分析/产品/运营岗硕士多在 25w–40w，注重实习产出。',
+    },
+    {
+      title: '🏛️ 六大国有行 / 电网 / 运营商 / 科研院所',
+      highlight: false,
+      bachelor: '13w – 22w / 年',
+      master: '18w – 35w / 年',
+      structure: '岗位工资 + 年终奖 + 六险二金（顶格公积金+补充医疗）+ 工会节日福利',
+      wlb: 'WLB 良好（42–48h/周）· 地域差异大',
+      tip: '一线/长三角/珠三角省会及总行软开中心可达 25w–35w；中西部地市多在 14w–22w 但生活成本低。',
+    },
+    {
+      title: '🏭 新能源 / 汽车 / 硬件 / 现代农牧龙头',
+      highlight: false,
+      bachelor: '14w – 26w / 年',
+      master: '20w – 42w / 年',
+      structure: '14–16薪 + 研发/硕士专项补贴 + 园区宿舍/食堂（如大疆/宁德/比亚迪/牧原）',
+      wlb: '中等偏忙（48–58h/周）',
+      tip: '头部研发岗（智驾/机器人/电池）看齐互联网；农牧科技龙头（如牧原）硕士起薪及晋升通道很有竞争力。',
+    },
+    {
+      title: '💼 头部券商 / 四大咨询 / 头部快消管培',
+      highlight: false,
+      bachelor: '14w – 25w / 年',
+      master: '18w – 45w / 年',
+      structure: '基本年薪 + 项目奖金（券商波动大）+ 管培生快速定级涨薪',
+      wlb: '项目制出差多（48–62h/周）',
+      tip: '宝洁/联合利华等快消管培与四大 ESG 咨询接受跨专业，起薪稳健、履历背书极强。',
+    },
+  ];
+
+  function estimateAnnualWan(salaryText) {
+    const s = String(salaryText || '');
+    const wMatch = s.match(/(\d+(?:\.\d+)?)\s*w?\s*[-~至]\s*(\d+(?:\.\d+)?)\s*w/i);
+    if (wMatch) {
+      const lo = Number(wMatch[1]);
+      const hi = Number(wMatch[2]);
+      return { lo, hi, mid: Math.round(((lo + hi) / 2) * 10) / 10 };
+    }
+    const kMatch = s.match(/(\d+(?:\.\d+)?)\s*k?\s*[-~至]\s*(\d+(?:\.\d+)?)\s*k/i);
+    if (kMatch) {
+      const mMatch = s.match(/(\d+(?:\.\d+)?)\s*薪/);
+      const months = mMatch ? Number(mMatch[1]) : 14;
+      const lo = Math.round(((Number(kMatch[1]) * months) / 10) * 10) / 10;
+      const hi = Math.round(((Number(kMatch[2]) * months) / 10) * 10) / 10;
+      return { lo, hi, mid: Math.round(((lo + hi) / 2) * 10) / 10 };
+    }
+    if (/头部水平/.test(s)) return { lo: 30, hi: 50, mid: 40 };
+    if (/公务员/.test(s)) return { lo: 12, hi: 22, mid: 17 };
+    return { lo: 0, hi: 0, mid: 0 };
+  }
+
+  function inferWelfareTag(j) {
+    const txt = `${j.company} ${j.industry} ${j.tags} ${j.summary}`;
+    if (/农发行|农行|工行|电网|移动|选调|农科院|中粮|先正达|航天|中科院/.test(txt)) {
+      return '六险二金 / 高公积金 · 稳定性高';
+    }
+    if (/字节|腾讯|阿里|美团|大疆|小米/.test(txt)) {
+      return '高现金年包 + 房补餐补 · 节奏快';
+    }
+    if (/牧原|伊利|比亚迪|宁德|迈瑞/.test(txt)) {
+      return '硕士补贴 + 宿舍食堂 · 成长快';
+    }
+    return '平台背书强 + 规范培养体系';
+  }
+
+  function calcSingleOffer(name, monthly, months, fundPct, bonus, weeklyHours) {
+    const grossAnnual = monthly * months + bonus;
+    const baseMonthlyForFund = Math.min(monthly, 35000);
+    const bilateralFund = baseMonthlyForFund * (fundPct / 100) * 2 * 12;
+    const approxTakeHomeCash = grossAnnual * 0.81;
+    const totalRealValue = approxTakeHomeCash + bilateralFund;
+    const annualHours = Math.max(1, weeklyHours * 50);
+    const hourlyWage = Math.round(totalRealValue / annualHours);
+    return {
+      name,
+      grossWan: (grossAnnual / 10000).toFixed(1),
+      fundWan: (bilateralFund / 10000).toFixed(1),
+      realWan: (totalRealValue / 10000).toFixed(1),
+      hourlyWage,
+      weeklyHours,
+    };
+  }
+
+  function calcAndRenderOfferCompare() {
+    const a = calcSingleOffer(
+      document.getElementById('oaName').value.trim() || 'Offer A',
+      Number(document.getElementById('oaMonthly').value) || 0,
+      Number(document.getElementById('oaMonths').value) || 12,
+      Number(document.getElementById('oaFund').value) || 12,
+      Number(document.getElementById('oaBonus').value) || 0,
+      Number(document.getElementById('oaHours').value) || 40
+    );
+    const b = calcSingleOffer(
+      document.getElementById('obName').value.trim() || 'Offer B',
+      Number(document.getElementById('obMonthly').value) || 0,
+      Number(document.getElementById('obMonths').value) || 12,
+      Number(document.getElementById('obFund').value) || 7,
+      Number(document.getElementById('obBonus').value) || 0,
+      Number(document.getElementById('obHours').value) || 55
+    );
+    const winnerTotal = Number(a.realWan) >= Number(b.realWan) ? a.name : b.name;
+    const winnerHourly = a.hourlyWage >= b.hourlyWage ? a.name : b.name;
+
+    document.getElementById('offerCalcResult').innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+        <strong>📊 对比结论</strong>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <span class="tag tag-indigo">年度实得总价值更高：${esc(winnerTotal)}</span>
+          <span class="tag tag-green">真实时薪性价比更高：${esc(winnerHourly)}</span>
+        </div>
+      </div>
+      <div class="offer-res-grid">
+        <div class="meta-box"><div class="k">${esc(a.name)} · 税前总包</div><div class="v">${a.grossWan} 万/年</div><div class="muted small">双边公积金约 ${a.fundWan} 万</div></div>
+        <div class="meta-box"><div class="k">${esc(a.name)} · 实得+公积金 & 时薪</div><div class="v" style="color:#047857;">${a.realWan} 万 · ¥${a.hourlyWage}/时</div><div class="muted small">按 ${a.weeklyHours}h/周 折算</div></div>
+        <div class="meta-box"><div class="k">${esc(b.name)} · 税前总包</div><div class="v">${b.grossWan} 万/年</div><div class="muted small">双边公积金约 ${b.fundWan} 万</div></div>
+        <div class="meta-box"><div class="k">${esc(b.name)} · 实得+公积金 & 时薪</div><div class="v" style="color:#4338ca;">${b.realWan} 万 · ¥${b.hourlyWage}/时</div><div class="muted small">按 ${b.weeklyHours}h/周 折算</div></div>
+      </div>
+    `;
+  }
+
+  function renderSalaryTable() {
+    const ind = document.getElementById('salFilterIndustry').value;
+    const sort = document.getElementById('salSort').value;
+
+    let rows = state.jobs
+      .map((j) => ({ job: j, est: estimateAnnualWan(j.salary), match: evaluateMajorMatch(j) }))
+      .filter((x) => (ind === 'all' ? true : x.job.industry === ind));
+
+    if (sort === 'match_desc') {
+      rows.sort((a, b) => b.match.score - a.match.score || b.est.mid - a.est.mid);
+    } else {
+      rows.sort((a, b) => b.est.mid - a.est.mid || b.match.score - a.match.score);
+    }
+
+    const tbody = document.getElementById('salaryTableBody');
+    tbody.innerHTML = rows
+      .map(({ job: j, est, match }) => {
+        const pct = est.mid > 0 ? Math.min(100, Math.round((est.mid / 60) * 100)) : 20;
+        const estText = est.mid > 0 ? `约 ${est.lo}w – ${est.hi}w / 年` : '面议（视定级）';
+        return `
+          <tr>
+            <td>
+              <div class="job-company">${esc(j.company)}</div>
+              <div class="muted small">${esc(j.title.slice(0, 38))}</div>
+              <span class="tag">${esc(j.industry)}</span>
+            </td>
+            <td><span class="match-badge ${match.cls}">匹配 ${match.score}%</span></td>
+            <td><strong>${esc(j.salary || '面议')}</strong></td>
+            <td>
+              <div class="sal-bar-wrap">
+                <div style="font-size:12px;font-weight:600;">${estText}</div>
+                <div class="sal-bar-track"><div class="sal-bar-fill" style="width:${pct}%"></div></div>
+              </div>
+            </td>
+            <td class="muted small">${esc(inferWelfareTag(j))}</td>
+            <td style="text-align:right;">
+              <a class="btn btn-sm btn-primary" href="${esc(j.apply_url)}" target="_blank" rel="noopener">官网 ↗</a>
+            </td>
+          </tr>
+        `;
+      })
+      .join('');
+  }
+
+  function renderSalaryView() {
+    const valid = state.jobs.map((j) => ({ j, est: estimateAnnualWan(j.salary), m: evaluateMajorMatch(j) })).filter((x) => x.est.mid > 0);
+    const avgAll = valid.length ? (valid.reduce((s, x) => s + x.est.mid, 0) / valid.length).toFixed(1) : '—';
+    const highMatch = valid.filter((x) => x.m.score >= 75);
+    const avgHigh = highMatch.length ? (highMatch.reduce((s, x) => s + x.est.mid, 0) / highMatch.length).toFixed(1) : '—';
+    const maxEst = valid.reduce((m, x) => Math.max(m, x.est.hi), 0);
+
+    document.getElementById('salaryKpiGrid').innerHTML = `
+      <div class="kpi-card"><div class="kpi-label">全库企业参考年包均值</div><div class="kpi-value">${avgAll} 万</div><div class="kpi-foot">基于 ${valid.length} 家有明确参考区间的企业</div></div>
+      <div class="kpi-card"><div class="kpi-label">🎯 你专业高匹配企业均值</div><div class="kpi-value" style="color:#047857;">${avgHigh} 万</div><div class="kpi-foot">匹配度 ≥75% 的 ${highMatch.length} 家企业中位参考</div></div>
+      <div class="kpi-card"><div class="kpi-label">全库最高参考年包上限</div><div class="kpi-value" style="color:#4338ca;">${maxEst} 万+</div><div class="kpi-foot">头部大模型/硬核研发/头部券商方向</div></div>
+      <div class="kpi-card"><div class="kpi-label">国央企/银行隐性福利折算</div><div class="kpi-value">+25%</div><div class="kpi-foot">六险二金+食堂房补+双休真实时薪优势</div></div>
+    `;
+
+    document.getElementById('salaryBenchGrid').innerHTML = SALARY_BENCHMARKS.map(
+      (b) => `
+      <div class="sal-bench-card ${b.highlight ? 'highlight-card' : ''}">
+        <div style="font-weight:800;font-size:13.5px;">${esc(b.title)}</div>
+        <div class="sal-range-row"><span>本科参考年包</span><strong>${esc(b.bachelor)}</strong></div>
+        <div class="sal-range-row"><span>硕士参考年包</span><strong style="color:#047857;">${esc(b.master)}</strong></div>
+        <div class="muted small"><strong>薪资结构：</strong>${esc(b.structure)}</div>
+        <div class="muted small"><strong>工作节奏：</strong>${esc(b.wlb)}</div>
+        <div class="muted small" style="color:#4338ca;">💡 ${esc(b.tip)}</div>
+      </div>
+    `
+    ).join('');
+
+    calcAndRenderOfferCompare();
+    renderSalaryTable();
   }
 
   // ===== Embedded GitHub Open-Source Resume Skill =====

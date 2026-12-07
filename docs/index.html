@@ -30,6 +30,11 @@
           <span class="nav-label">专业匹配预测</span>
           <span class="nav-badge" id="badgeHighMatch">0</span>
         </button>
+        <button class="nav-item" data-view="salary">
+          <span class="nav-icon">💰</span>
+          <span class="nav-label">薪资行情对比</span>
+          <span class="nav-badge">Offer</span>
+        </button>
         <button class="nav-item" data-view="resume">
           <span class="nav-icon">✍️</span>
           <span class="nav-label">简历技巧与生成</span>
@@ -269,6 +274,107 @@
 
         <div class="kpi-grid" id="matchStatsGrid"></div>
         <div class="match-grid" id="matchResultGrid"></div>
+      </section>
+
+      <!-- VIEW 1.7: Salary Insights & Offer Comparator -->
+      <section class="view" id="view-salary">
+        <div class="kpi-grid" id="salaryKpiGrid"></div>
+
+        <!-- Industry & Degree Benchmark Matrix -->
+        <div class="card">
+          <div class="card-head-row">
+            <div>
+              <h3>📊 2026–2027 本硕校招各方向薪资行情全景（公开开奖参考）</h3>
+              <p class="muted small">综合近年校招公开开奖数据整理，涵盖本科 vs 硕士年包区间、薪资结构、隐性福利与工作强度（WLB）对比</p>
+            </div>
+            <span class="tag tag-amber">注：实际定薪以城市、岗位等级与正式 Offer 为准</span>
+          </div>
+          <div class="salary-bench-grid" id="salaryBenchGrid"></div>
+        </div>
+
+        <!-- Dual Offer Real Value & Hourly Wage Calculator -->
+        <div class="card search-hero">
+          <div class="card-head-row">
+            <div>
+              <h3>⚖️ 双 Offer 真实综合待遇 & 时薪性价比计算器</h3>
+              <p class="muted small">纠结“国企/银行低现金+高公积金双休”还是“互联网/民企高月薪+长工时”？输入参数直接算清年实得与真实时薪</p>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button class="btn btn-sm btn-outline" id="btnPresetOfferCompare">载入经典对比（银行22w vs 大厂34w）</button>
+              <button class="btn btn-sm btn-primary" id="btnCalcOffers">🧮 立即测算对比</button>
+            </div>
+          </div>
+
+          <div class="offer-compare-grid">
+            <div class="offer-box">
+              <div class="offer-box-title">Offer A（如：政策性银行 / 央国企 / 选调）</div>
+              <div class="form-row-2">
+                <div class="field"><label>企业/方案名称</label><input type="text" id="oaName" value="银行/央国企方案" /></div>
+                <div class="field"><label>税前月薪（元）</label><input type="number" id="oaMonthly" value="13000" /></div>
+              </div>
+              <div class="form-row-3">
+                <div class="field"><label>发薪月数（含年终）</label><input type="number" id="oaMonths" value="15" step="0.5" /></div>
+                <div class="field"><label>单边公积金比例(%)</label><input type="number" id="oaFund" value="12" max="12" min="5" /></div>
+                <div class="field"><label>年额外补贴/年金(元)</label><input type="number" id="oaBonus" value="24000" /></div>
+              </div>
+              <div class="field"><label>预计每周实际工作小时数（如双休40h、大小周50h、996约65h）</label><input type="number" id="oaHours" value="42" /></div>
+            </div>
+
+            <div class="offer-box">
+              <div class="offer-box-title">Offer B（如：互联网大厂 / 头部民企）</div>
+              <div class="form-row-2">
+                <div class="field"><label>企业/方案名称</label><input type="text" id="obName" value="互联网/科技民企方案" /></div>
+                <div class="field"><label>税前月薪（元）</label><input type="number" id="obMonthly" value="22000" /></div>
+              </div>
+              <div class="form-row-3">
+                <div class="field"><label>发薪月数（含年终）</label><input type="number" id="obMonths" value="15" step="0.5" /></div>
+                <div class="field"><label>单边公积金比例(%)</label><input type="number" id="obFund" value="7" max="12" min="5" /></div>
+                <div class="field"><label>年额外补贴/房补(元)</label><input type="number" id="obBonus" value="12000" /></div>
+              </div>
+              <div class="field"><label>预计每周实际工作小时数</label><input type="number" id="obHours" value="58" /></div>
+            </div>
+          </div>
+
+          <div id="offerCalcResult" class="offer-result-panel"></div>
+        </div>
+
+        <!-- Ranked Company Salary Table -->
+        <div class="card">
+          <div class="card-head-row">
+            <div>
+              <h3>🏆 收录企业校招参考年包榜（已自动折算预估年薪区间）</h3>
+              <p class="muted small">可结合你的专业匹配度筛选，直观对比各企业薪资水平与隐性福利</p>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <select id="salFilterIndustry" class="compact-sel">
+                <option value="all">全部行业</option>
+                <option value="互联网/AI科技">互联网/AI科技</option>
+                <option value="国央企/银行/研究所">国央企/银行/研究所</option>
+                <option value="制造/硬件/新能源/医药">制造/硬件/新能源/医药</option>
+                <option value="金融/咨询/快消">金融/咨询/快消</option>
+              </select>
+              <select id="salSort" class="compact-sel">
+                <option value="annual_desc">参考年包：从高到低</option>
+                <option value="match_desc">专业匹配度：从高到低</option>
+              </select>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>企业与方向</th>
+                  <th>专业匹配</th>
+                  <th>参考薪资原文</th>
+                  <th>折算参考年包（可视化）</th>
+                  <th>隐性福利 / WLB 特征</th>
+                  <th style="text-align:right;">操作</th>
+                </tr>
+              </thead>
+              <tbody id="salaryTableBody"></tbody>
+            </table>
+          </div>
+        </div>
       </section>
 
       <!-- VIEW 1.8: Resume Writing Skill & One-Click Generator -->
