@@ -19,7 +19,8 @@
   };
   const VIEW_TITLES = {
     hub: ['主流招聘网站聚合搜索', '阿盟本硕校招雷达 · 14大主流渠道一站直达，统一追踪网申'],
-    talent: ['🏫 211高校就业信息网 & 各地硕博人才引进', '直达 24 所重点 211/985 一手校招源与 14 省市免笔试优才/安家补贴政策'],
+    talent: ['🏫 全国211高校就业信息网 & 各地人才引进', '精选 26 所重点 211 高校一手就业网 + 14 省市硕博免笔试人才引进政策'],
+    schedule: ['📅 笔面试日程表 & 撞期冲突预警', '汇总各省2027公考/选调/事业单位/银行春招时间，自动检测同日撞期与跨城连考冲突'],
     match: ['🎯 专业匹配度预测', '根据你的学历、专业方向与加分技能，智能测算每家企业的投递匹配分与备考重点'],
     salary: ['💰 本硕校招薪资行情与 Offer 对比', '对比各行业本硕参考年包、隐性福利与真实时薪性价比，帮你做出最优 Offer 决策'],
     resume: ['✍️ GitHub 开源简历技巧 Skill & 一键定制生成', '基于 Google XYZ / STAR 法则与高星开源校招简历指南，按银行/央国企/大厂定向生成一页纸简历'],
@@ -43,12 +44,13 @@
   };
 
   const LS = {
-    jobs: 'campus_hub_static_jobs_v4',
+    jobs: 'campus_hub_static_jobs_v5',
     platforms: 'campus_hub_static_platforms_v1',
     settings: 'campus_hub_static_settings_v1',
     profile: 'campus_hub_static_profile_v1',
     resumeDraft: 'campus_hub_static_resume_v1',
-    cloudMeta: 'campus_hub_static_cloud_meta_v4',
+    mySchedule: 'campus_hub_static_schedule_v1',
+    cloudMeta: 'campus_hub_static_cloud_meta_v5',
   };
 
   function readLS(k, fb) {
@@ -88,6 +90,14 @@
     const t = new Date(`${dateStr}T23:59:59`);
     if (Number.isNaN(t.getTime())) return null;
     return Math.ceil((t.getTime() - Date.now()) / 86400000);
+  }
+
+  function intensityBadge(level) {
+    const l = level || '较规律偶加班';
+    if (l === '轻松双休') return `<span class="tag tag-green">🟢 轻松双休</span>`;
+    if (l === '较规律偶加班') return `<span class="tag tag-indigo">🔵 较规律偶加班</span>`;
+    if (l === '节奏较快') return `<span class="tag tag-amber">🟠 节奏较快</span>`;
+    return `<span class="tag tag-red">🔴 高强度冲刺</span>`;
   }
 
   function openStatusBadge(j) {
@@ -287,6 +297,7 @@
     document.getElementById('pageTitle').textContent = t;
     document.getElementById('pageSubtitle').textContent = sub;
     if (v === 'talent') renderTalentView();
+    if (v === 'schedule') renderScheduleView();
     if (v === 'match') renderMatchView();
     if (v === 'salary') renderSalaryView();
     if (v === 'resume') renderResumeStudio();
@@ -333,6 +344,12 @@
 
     document.getElementById('badgePlatforms').textContent = state.platforms.length;
     document.getElementById('badgeHighMatch').textContent = highMatchCount;
+    const schedCheck = detectScheduleConflicts(mySchedule);
+    const sb = document.getElementById('badgeScheduleConflicts');
+    if (sb) {
+      sb.textContent = schedCheck.conflicts.length ? `撞${schedCheck.conflicts.length}` : mySchedule.length;
+      sb.classList.toggle('has-alerts', schedCheck.conflicts.some((c) => c.level === 'danger'));
+    }
     document.getElementById('badgeJobs').textContent = total;
     document.getElementById('badgeActiveApps').textContent = inProg + offers;
     document.getElementById('badgeSources').textContent = (state.cloudMeta.sources || []).length || 3;
@@ -502,6 +519,8 @@
     const rtype = document.getElementById('filterRecruitType').value;
     const stype = document.getElementById('filterSourceType').value;
     const sort = document.getElementById('filterSort').value;
+    const companyType = document.getElementById('filterCompanyType').value;
+    const workIntensity = document.getElementById('filterWorkIntensity').value;
     const examMode = document.getElementById('filterExamMode').value;
     const interviewFormat = document.getElementById('filterInterviewFormat').value;
     const blindMode = document.getElementById('filterBlindMode').value;
@@ -514,11 +533,13 @@
     let list = state.jobs
       .map((j) => ({ ...j, _match: evaluateMajorMatch(j) }))
       .filter((j) => {
-        if (q && !`${j.company} ${j.title} ${j.cities} ${j.tags} ${j.summary} ${j.notes} ${j.written_exam_content} ${j.next_batch_hint}`.toLowerCase().includes(q)) return false;
+        if (q && !`${j.company} ${j.title} ${j.cities} ${j.tags} ${j.summary} ${j.notes} ${j.written_exam_content} ${j.next_batch_hint} ${j.work_intensity_note}`.toLowerCase().includes(q)) return false;
         if (ind !== 'all' && j.industry !== ind) return false;
         if (deg !== 'all' && !String(j.degree || '').includes(deg)) return false;
         if (rtype !== 'all' && j.recruit_type !== rtype) return false;
         if (stype !== 'all' && j.source_type !== stype) return false;
+        if (companyType !== 'all' && (j.company_type || '') !== companyType) return false;
+        if (workIntensity !== 'all' && (j.work_intensity || '') !== workIntensity) return false;
         if (openStatus !== 'all' && (j.open_status || '分批补录·以官网为准') !== openStatus) return false;
         if (hideClosed && String(j.open_status || '').includes('已截止')) return false;
         if (examMode !== 'all' && (j.exam_mode || '笔试+面试') !== examMode) return false;
@@ -570,9 +591,12 @@
               ${j.notes ? `<div class="job-note-preview">📝 ${esc(j.notes.slice(0, 50))}</div>` : ''}
             </td>
             <td>
-              <div><span class="tag">${esc(j.industry)}</span></div>
-              <div class="muted small" style="margin-top:4px;">${esc(j.degree)}</div>
-              <div class="muted small" style="margin-top:2px;">${esc(j.cities)}</div>
+              <div style="display:flex;gap:4px;flex-wrap:wrap;">
+                <span class="tag">${esc(j.company_type || j.industry)}</span>
+                ${intensityBadge(j.work_intensity)}
+              </div>
+              <div class="muted small" style="margin-top:4px;max-width:190px;line-height:1.38;">${esc(j.work_intensity_note || '')}</div>
+              <div class="muted small" style="margin-top:3px;">${esc(j.degree)} · ${esc(j.cities)}</div>
             </td>
             <td>
               <div class="exam-pills">
@@ -894,7 +918,7 @@
     document.getElementById('btnSelectTopPlatforms').addEventListener('click', () => { state.selectedPlatforms = new Set(['ncss-24365', 'nowcoder', 'shixiseng', 'iguopin']); renderPlatforms(); });
     document.getElementById('btnClearSelectedPlatforms').addEventListener('click', () => { state.selectedPlatforms.clear(); renderPlatforms(); });
 
-    ['filterQ', 'filterIndustry', 'filterDegree', 'filterRecruitType', 'filterSourceType', 'filterSort', 'filterOpenStatus', 'filterHideClosed', 'filterExamMode', 'filterInterviewFormat', 'filterBlindMode', 'filterUrgent', 'filterStarred', 'filterHighMatchOnly'].forEach((id) => {
+    ['filterQ', 'filterIndustry', 'filterDegree', 'filterRecruitType', 'filterSourceType', 'filterSort', 'filterCompanyType', 'filterWorkIntensity', 'filterOpenStatus', 'filterHideClosed', 'filterExamMode', 'filterInterviewFormat', 'filterBlindMode', 'filterUrgent', 'filterStarred', 'filterHighMatchOnly'].forEach((id) => {
       const el = document.getElementById(id);
       if (el) el.addEventListener(id === 'filterQ' ? 'input' : 'change', renderJobsTable);
     });
@@ -1058,6 +1082,32 @@
         renderUniPortals();
       });
     });
+
+    // Schedule & Conflict Detector wiring
+    document.getElementById('customScheduleForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      addScheduleEvent({
+        id: `custom-${Date.now()}`,
+        title: document.getElementById('schTitle').value.trim(),
+        date: document.getElementById('schDate').value,
+        stage: document.getElementById('schStage').value,
+        time: document.getElementById('schTime').value.trim() || '待定',
+        city: document.getElementById('schCity').value.trim() || '待定',
+        note: document.getElementById('schNote').value.trim(),
+        isEstimate: false,
+      });
+      document.getElementById('customScheduleForm').reset();
+      toast('已加入我的笔面试排期并完成撞期检测！', 'success');
+    });
+    document.getElementById('btnExportIcs').addEventListener('click', exportScheduleIcs);
+    document.getElementById('btnClearMySchedule').addEventListener('click', () => {
+      if (!confirm('确定清空我的笔面试排期表吗？')) return;
+      mySchedule = [];
+      writeLS(LS.mySchedule, mySchedule);
+      renderScheduleView();
+    });
+    document.getElementById('examCalSearch').addEventListener('input', renderExamMasterTable);
+    document.getElementById('examCalCat').addEventListener('change', renderExamMasterTable);
     document.getElementById('resTrack').addEventListener('change', saveAndRenderResume);
     document.getElementById('btnCopyResumeMd').addEventListener('click', async () => {
       const md = buildResumeMarkdown(readResumeForm());
@@ -1225,37 +1275,277 @@
     },
   ];
 
+  // Pure 26 Key 211 Universities Official Career Portals (focused exclusively on 211 universities)
   const UNI_PORTALS = [
-    // 农林与涉农强校（6）
-    { name: '西南大学就业信息网', city: '重庆', tier: '双一流·211', cat: '农林涉农强校', tags: '川渝宣讲会·选调生·涉农/经管/师范强', url: 'https://bkjy.swu.edu.cn/' },
-    { name: '中国农业大学就业创业网', city: '北京', tier: '双一流·985', cat: '农林涉农强校', tags: '涉农央企总部·农行/中粮/先正达首选校', url: 'https://scc.cau.edu.cn/' },
-    { name: '南京农业大学就业信息网', city: '南京', tier: '双一流·211', cat: '农林涉农强校', tags: '长三角涉农/金融/快消/名校优生极多', url: 'https://njau.91job.org.cn/' },
-    { name: '华中农业大学就业信息网', city: '武汉', tier: '双一流·211', cat: '农林涉农强校', tags: '华中农牧龙头·科研院所·选调生丰富', url: 'https://hzau.91wllm.com/' },
-    { name: '西北农林科技大学就业网', city: '杨凌/西安', tier: '双一流·985', cat: '农林涉农强校', tags: '985定向选调·涉农国央企·西部人才引进', url: 'https://job.nwafu.edu.cn/' },
-    { name: '四川农业大学就业信息网', city: '成都/雅安', tier: '双一流·211', cat: '农林涉农强校', tags: '成渝涉农企业·四川市州人才引进直通', url: 'https://job.sicau.edu.cn/' },
+    // 农林特色 211（6）
+    { name: '西南大学就业信息网', city: '重庆', tier: '211·双一流', cat: '农林特色211', tags: '川渝宣讲会·选调生·农林经管/师范强', url: 'https://bkjy.swu.edu.cn/' },
+    { name: '南京农业大学就业信息网', city: '南京', tier: '211·双一流', cat: '农林特色211', tags: '长三角涉农/金融/快消/江苏名校优生极多', url: 'https://njau.91job.org.cn/' },
+    { name: '华中农业大学就业信息网', city: '武汉', tier: '211·双一流', cat: '农林特色211', tags: '华中农牧龙头·农科院所·选调生丰富', url: 'https://hzau.91wllm.com/' },
+    { name: '四川农业大学就业信息网', city: '成都/雅安', tier: '211·双一流', cat: '农林特色211', tags: '成渝涉农央国企·四川市州人才引进直通', url: 'https://job.sicau.edu.cn/' },
+    { name: '东北农业大学就业信息网', city: '哈尔滨', tier: '211·双一流', cat: '农林特色211', tags: '东北大农业/央企农粮/科研院所', url: 'https://neau.91wllm.com/' },
+    { name: '北京林业大学就业信息网', city: '北京', tier: '211·双一流', cat: '农林特色211', tags: '北京部委/生态环保/园林规划/选调生', url: 'https://job.bjfu.edu.cn/' },
 
-    // 综合 985/211 名校（12）
-    { name: '清华大学学生职业发展指导中心', city: '北京', tier: '双一流·985', cat: '综合985/211', tags: '全国最高规格选调/央企/大厂最早发布源', url: 'https://career.tsinghua.edu.cn/' },
-    { name: '北京大学学生就业指导服务中心', city: '北京', tier: '双一流·985', cat: '综合985/211', tags: '各省定向选调/金融投行/智库/国际组织', url: 'https://scc.pku.edu.cn/' },
-    { name: '郑州大学就业创业网', city: '郑州', tier: '双一流·211', cat: '综合985/211', tags: '河南本土最大宣讲中心·招才引智一手源', url: 'https://job.zzu.edu.cn/' },
-    { name: '吉林大学学生就业创业指导中心', city: '长春', tier: '双一流·985', cat: '综合985/211', tags: '东北最全校招宣讲·央国企/汽车/银行密集', url: 'https://jdjyw.jlu.edu.cn/' },
-    { name: '重庆大学毕业生就业信息网', city: '重庆', tier: '双一流·985', cat: '综合985/211', tags: '川渝核心985·重庆英才/国央企/制造业大厂', url: 'https://www.job.cqu.edu.cn/' },
-    { name: '四川大学就业网', city: '成都', tier: '双一流·985', cat: '综合985/211', tags: '西南第一综合校招源·全行业宣讲覆盖广', url: 'https://jy.scu.edu.cn/' },
-    { name: '武汉大学学生就业指导服务中心', city: '武汉', tier: '双一流·985', cat: '综合985/211', tags: '华中名企总部宣讲·金融/互联网/选调极多', url: 'https://xsjy.whu.edu.cn/' },
-    { name: '浙江大学就业指导与服务中心', city: '杭州', tier: '双一流·985', cat: '综合985/211', tags: '长三角大厂/AI科技/浙江各地人才引进首发', url: 'https://www.career.zju.edu.cn/' },
-    { name: '南京大学学生就业指导中心', city: '南京', tier: '双一流·985', cat: '综合985/211', tags: '江苏名校优生/金融机构/科研院所极全', url: 'https://job.nju.edu.cn/' },
-    { name: '中山大学就业管理系统', city: '广州', tier: '双一流·985', cat: '综合985/211', tags: '大湾区央国企/广深银行/快消互联网集中地', url: 'https://career.sysu.edu.cn/' },
-    { name: '山东大学学生就业创业信息网', city: '济南/青岛', tier: '双一流·985', cat: '综合985/211', tags: '山东青年人才引进/电网/国企/制造业龙头', url: 'https://www.job.sdu.edu.cn/' },
-    { name: '厦门大学学生就业创业指导中心', city: '厦门', tier: '双一流·985', cat: '综合985/211', tags: '东南经管/四大/银行/福建引进生重要入口', url: 'https://jyzd.xmu.edu.cn/' },
+    // 财经经管 211（5）
+    { name: '中央财经大学就业信息网', city: '北京', tier: '211·双一流', cat: '财经经管211', tags: '六大行/政策性银行/券商/四大专项校招', url: 'https://scc.cufe.edu.cn/' },
+    { name: '上海财经大学就业信息网', city: '上海', tier: '211·双一流', cat: '财经经管211', tags: '陆家嘴金融机构/投行咨询/快消总部', url: 'https://career.sufe.edu.cn/' },
+    { name: '西南财经大学就业信息网', city: '成都', tier: '211·双一流', cat: '财经经管211', tags: '西南银行总分行/人行/农发行/金融监管', url: 'https://job.swufe.edu.cn/' },
+    { name: '中南财经政法大学就业网', city: '武汉', tier: '211·双一流', cat: '财经经管211', tags: '华中银行/国企财会/法务与选调生密集', url: 'https://job.zuel.edu.cn/' },
+    { name: '对外经济贸易大学就业网', city: '北京', tier: '211·双一流', cat: '财经经管211', tags: '央企国际贸易/中粮/外企/金融机构', url: 'https://career.uibe.edu.cn/' },
 
-    // 理工与财经强校（6）
-    { name: '上海交通大学就业信息网', city: '上海', tier: '双一流·985', cat: '理工财经强校', tags: '上海核心科技/金融/外企/国央企宣讲源', url: 'https://www.job.sjtu.edu.cn/' },
-    { name: '复旦大学学生职业发展教育服务中心', city: '上海', tier: '双一流·985', cat: '理工财经强校', tags: '头部券商/咨询/银行总行/国际组织', url: 'https://career.fudan.edu.cn/' },
-    { name: '西安交通大学就业创业信息网', city: '西安', tier: '双一流·985', cat: '理工财经强校', tags: '西北最强校招源·电网/军工院所/芯片能源', url: 'https://job.xjtu.edu.cn/' },
-    { name: '华南理工大学就业在线', city: '广州', tier: '双一流·985', cat: '理工财经强校', tags: '珠三角制造业/新能源/大厂/金融科技', url: 'https://jyzx.scut.edu.cn/' },
-    { name: '中央财经大学就业信息网', city: '北京', tier: '双一流·211', cat: '理工财经强校', tags: '六大行/政策性银行/券商/四大专项校招', url: 'https://scc.cufe.edu.cn/' },
-    { name: '苏州大学就业信息网', city: '苏州', tier: '双一流·211', cat: '理工财经强校', tags: '苏州工业园区外企/生物医药/长三角优才', url: 'https://suda.91job.org.cn/' },
+    // 综合与师范 211（9）
+    { name: '郑州大学就业创业网', city: '郑州', tier: '211·双一流', cat: '综合师范211', tags: '河南本土最大宣讲中心·招才引智一手源', url: 'https://job.zzu.edu.cn/' },
+    { name: '苏州大学就业信息网', city: '苏州', tier: '211·双一流', cat: '综合师范211', tags: '苏州工业园区外企/生物医药/长三角优才', url: 'https://suda.91job.org.cn/' },
+    { name: '华中师范大学就业信息网', city: '武汉', tier: '211·双一流', cat: '综合师范211', tags: '华中教育/事业单位/选调生与综合企业', url: 'https://career.ccnu.edu.cn/' },
+    { name: '南京师范大学就业创业网', city: '南京', tier: '211·双一流', cat: '综合师范211', tags: '江苏名校优生/事业编/长三角综合岗', url: 'https://njnu.91job.org.cn/' },
+    { name: '陕西师范大学就业信息网', city: '西安', tier: '211·双一流', cat: '综合师范211', tags: '西北选调/高校院所/教育与国企', url: 'https://job.snnu.edu.cn/' },
+    { name: '南昌大学就业信息网', city: '南昌', tier: '211·双一流', cat: '综合师范211', tags: '江西省属国企/食品生物/选调与人才引进', url: 'https://jy.ncu.edu.cn/' },
+    { name: '安徽大学就业信息网', city: '合肥', tier: '211·双一流', cat: '综合师范211', tags: '合肥产业链名企/长三角优才/安徽选调', url: 'https://job.ahu.edu.cn/' },
+    { name: '云南大学就业信息网', city: '昆明', tier: '211·双一流', cat: '综合师范211', tags: '云南定向选调/生态文旅/西南特色产业', url: 'https://jobs.ynu.edu.cn/' },
+    { name: '贵州大学就业信息网', city: '贵阳', tier: '211·双一流', cat: '综合师范211', tags: '贵州大数据/农林特色/市州人才引进', url: 'https://gzu.91wllm.com/' },
+
+    // 理工特色 211（6）
+    { name: '华东理工大学就业信息网', city: '上海', tier: '211·双一流', cat: '理工特色211', tags: '上海化工/医药/新能源/制造业外企', url: 'https://career.ecust.edu.cn/' },
+    { name: '河海大学就业信息网', city: '南京', tier: '211·双一流', cat: '理工特色211', tags: '水利环保/央企能源/电网与长三角基建', url: 'https://hhu.91job.org.cn/' },
+    { name: '江南大学就业信息网', city: '无锡', tier: '211·双一流', cat: '理工特色211', tags: '食品/快消龙头（宝洁/伊利/中粮必去）', url: 'https://jiangnan.91job.org.cn/' },
+    { name: '武汉理工大学就业信息网', city: '武汉', tier: '211·双一流', cat: '理工特色211', tags: '汽车/新能源/建材/央企制造业大户', url: 'https://scc.whut.edu.cn/' },
+    { name: '太原理工大学就业信息网', city: '太原', tier: '211·双一流', cat: '理工特色211', tags: '山西能源国企/电网/制造业校招主阵地', url: 'https://jy.tyut.edu.cn/' },
+    { name: '辽宁大学就业信息网', city: '沈阳', tier: '211·双一流', cat: '综合师范211', tags: '东北经管法/国企银行/辽宁省选调引才', url: 'https://lnu.bysjy.com.cn/' },
   ];
+
+  // ===== Verified 2026 Late – 2027 H1 National & Provincial Exam Schedule Master DB =====
+  const EXAM_CALENDAR_DB = [
+    // 国考与选调
+    { id: 'gk-2027-int', name: '2027国家公务员考试（面试阶段）', cat: '国考与定向选调', city: '各招录部委/省会', writtenDate: '2026-11-29（已考）', examDateISO: '2027-02-20', stage: '面试', interviewWindow: '2027年2月–4月（成绩预计1月中旬公布）', risk: '极易与春季多省联考笔试（3月中旬）及银行春招撞期', isEstimate: true },
+    { id: 'fj-xd-2027', name: '福建省 2027届定向选调生笔试', cat: '国考与定向选调', city: '福州/各考点', writtenDate: '2027-01-24（已官宣）', examDateISO: '2027-01-24', stage: '笔试', interviewWindow: '2027年2月–3月', risk: '确切日期已官宣，错开3月联考', isEstimate: false },
+
+    // 2027春季多省联考阵营（核心同日撞期群：预计 2027-03-13）
+    { id: 'lk-henan', name: '2027河南省考（春季多省联考）', cat: '2027春季多省联考', city: '郑州/河南各地市', writtenDate: '预计 2027-03-13（1月底公告）', examDateISO: '2027-03-13', stage: '笔试', interviewWindow: '预计 2027年4月下旬–5月', risk: '🔴 与重庆/广西/吉林/湖北/安徽等17省联考同日开考，只能选1省！', isEstimate: true },
+    { id: 'lk-chongqing', name: '2027重庆市考（春季多省联考）', cat: '2027春季多省联考', city: '重庆', writtenDate: '预计 2027-03-13（1月底公告）', examDateISO: '2027-03-13', stage: '笔试', interviewWindow: '预计 2027年4月下旬–5月', risk: '🔴 与河南/广西/吉林等联考省份同日撞期！', isEstimate: true },
+    { id: 'lk-guangxi', name: '2027广西区考（春季多省联考）', cat: '2027春季多省联考', city: '南宁/广西各地市', writtenDate: '预计 2027-03-13（1月底公告）', examDateISO: '2027-03-13', stage: '笔试', interviewWindow: '预计 2027年4月下旬–5月', risk: '🔴 与河南/重庆/吉林等联考省份同日撞期！', isEstimate: true },
+    { id: 'lk-jilin', name: '2027吉林省考（春季联考期）', cat: '2027春季多省联考', city: '长春/吉林各地市', writtenDate: '预计 2027-03-13（1月底公告）', examDateISO: '2027-03-13', stage: '笔试', interviewWindow: '预计 2027年4月下旬–5月', risk: '🔴 通常与春季多省联考同周末，只能选1省！', isEstimate: true },
+    { id: 'lk-hubei', name: '2027湖北省考（春季多省联考）', cat: '2027春季多省联考', city: '武汉/湖北各地市', writtenDate: '预计 2027-03-13', examDateISO: '2027-03-13', stage: '笔试', interviewWindow: '预计 2027年4月下旬–5月', risk: '🔴 春季多省联考同日撞期', isEstimate: true },
+    { id: 'lk-hunan', name: '2027湖南省考（春季多省联考）', cat: '2027春季多省联考', city: '长沙/湖南各地市', writtenDate: '预计 2027-03-13', examDateISO: '2027-03-13', stage: '笔试', interviewWindow: '预计 2027年4月下旬–5月', risk: '🔴 春季多省联考同日撞期', isEstimate: true },
+    { id: 'lk-anhui', name: '2027安徽省考（春季多省联考）', cat: '2027春季多省联考', city: '合肥/安徽各地市', writtenDate: '预计 2027-03-13', examDateISO: '2027-03-13', stage: '笔试', interviewWindow: '预计 2027年4月下旬–5月', risk: '🔴 春季多省联考同日撞期', isEstimate: true },
+    { id: 'lk-fujian', name: '2027福建省考（春季多省联考）', cat: '2027春季多省联考', city: '福州/厦门/各地市', writtenDate: '预计 2027-03-13', examDateISO: '2027-03-13', stage: '笔试', interviewWindow: '预计 2027年4月下旬–5月', risk: '🔴 春季多省联考同日撞期', isEstimate: true },
+    { id: 'lk-jiangxi', name: '2027江西/河北/山西/陕西/贵州/云南/辽宁/海南/宁夏联考', cat: '2027春季多省联考', city: '各省考点', writtenDate: '预计 2027-03-13', examDateISO: '2027-03-13', stage: '笔试', interviewWindow: '预计 2027年4月下旬–5月', risk: '🔴 均属全国春季联考阵营，同周末开考请择优报考1省', isEstimate: true },
+
+    // 自主命题省考（已于 2026-12-06 笔试，进入面试期）
+    { id: 'zz-sichuan', name: '2027四川省考（面试阶段）', cat: '自主命题省考(面试阶段)', city: '成都/四川各地市', writtenDate: '2026-12-06（已考）', examDateISO: '2027-02-27', stage: '面试', interviewWindow: '预计 2027年2月下旬–3月上旬', risk: '🟠 可能与国考面试或3月中旬联考临近，提前留出备考期', isEstimate: true },
+    { id: 'zz-guangdong', name: '2027广东省考（面试阶段）', cat: '自主命题省考(面试阶段)', city: '广州/深圳/各地市', writtenDate: '2026-12-06（已考）', examDateISO: '2027-03-06', stage: '面试', interviewWindow: '预计 2027年2月底–3月', risk: '🟠 面试窗口紧邻春季联考，注意跨省交通', isEstimate: true },
+    { id: 'zz-jiangsu', name: '2027江苏省考（面试阶段）', cat: '自主命题省考(面试阶段)', city: '南京/苏州/各地市', writtenDate: '2026-12-06（已考）', examDateISO: '2027-03-07', stage: '面试', interviewWindow: '预计 2027年3月上旬', risk: '🟠 面试窗口紧邻春季联考', isEstimate: true },
+    { id: 'zz-zhejiang', name: '2027浙江省考（面试阶段）', cat: '自主命题省考(面试阶段)', city: '杭州/宁波/各地市', writtenDate: '2026-12-06（已考）', examDateISO: '2027-03-07', stage: '面试', interviewWindow: '预计 2027年3月上旬', risk: '🟠 面试窗口紧邻春季联考', isEstimate: true },
+    { id: 'zz-shandong', name: '2027山东省考（面试阶段）', cat: '自主命题省考(面试阶段)', city: '济南/青岛/各地市', writtenDate: '2026-12-06（已考）', examDateISO: '2027-02-28', stage: '面试', interviewWindow: '预计 2027年2月底–3月上旬', risk: '🟠 注意与国考面试排期衔接', isEstimate: true },
+
+    // 事业单位联考 & 银行/国网春招
+    { id: 'sy-2027-h1', name: '2027上半年全国事业单位联考（职测+综应）', cat: '事业单位与央企银行春招', city: '全国多省考点', writtenDate: '预计 2027-03-27（2-3月报名）', examDateISO: '2027-03-27', stage: '笔试', interviewWindow: '预计 2027年5月–6月', risk: '🟠 紧挨国家电网二批笔试，错开3月中旬省考联考', isEstimate: true },
+    { id: 'sgcc-2027-b2', name: '国家电网 2027第二批（春招）统一笔试', cat: '事业单位与央企银行春招', city: '各省会考点', writtenDate: '预计 2027-03-28（2-3月网申）', examDateISO: '2027-03-28', stage: '笔试', interviewWindow: '预计 2027年4月上旬', risk: '🟠 极易与上半年全国事业单位联考同周末连考！', isEstimate: true },
+    { id: 'abc-2027-sp', name: '中国农业银行 2027春招统一笔试', cat: '事业单位与央企银行春招', city: '线上机考 / 各考点', writtenDate: '预计 2027-04-18（3月网申）', examDateISO: '2027-04-18', stage: '笔试', interviewWindow: '预计 2027年5月上中旬', risk: '🟠 4月中下旬可能与春季联考省考面试撞周末！', isEstimate: true },
+    { id: 'adbc-2027-sp', name: '中国农业发展银行 2027春招统一笔试', cat: '事业单位与央企银行春招', city: '线上机考 / 各考点', writtenDate: '预计 2027-04-18（3月网申）', examDateISO: '2027-04-18', stage: '笔试', interviewWindow: '预计 2027年5月', risk: '🔴 农发行与农行/工行春招笔试常在4月中旬同周末，需关注具体上下午场次！', isEstimate: true },
+    { id: 'icbc-2027-sp', name: '中国工商银行 2027春招统一笔试', cat: '事业单位与央企银行春招', city: '线上机考 / 各考点', writtenDate: '预计 2027-04-25（3月中旬网申）', examDateISO: '2027-04-25', stage: '笔试', interviewWindow: '预计 2027年5月中下旬', risk: '🟠 可能与联考省考面试或事业单位面试窗口重叠', isEstimate: true },
+  ];
+
+  let mySchedule = readLS(LS.mySchedule, [
+    { id: 'lk-henan', title: '2027河南省考（春季多省联考）', date: '2027-03-13', stage: '笔试', time: '09:00-16:30（预计）', city: '郑州', note: '示例已加入：再加重庆/广西联考可立即体验撞期预警', isEstimate: true },
+    { id: 'adbc-2027-sp', title: '中国农业发展银行 2027春招统一笔试', date: '2027-04-18', stage: '笔试', time: '待官网公布', city: '线上机考', note: '3月关注官网春招网申', isEstimate: true },
+  ]);
+
+  function addScheduleEvent(ev) {
+    if (mySchedule.some((x) => x.id === ev.id)) {
+      toast('该考试已在你的排期表中', 'info');
+      return;
+    }
+    mySchedule.push(ev);
+    mySchedule.sort((a, b) => String(a.date).localeCompare(String(b.date)));
+    writeLS(LS.mySchedule, mySchedule);
+    renderScheduleView();
+  }
+
+  function detectScheduleConflicts(events) {
+    const conflicts = [];
+    const conflictIds = new Set();
+    const tightIds = new Set();
+    const sorted = [...events].sort((a, b) => String(a.date).localeCompare(String(b.date)));
+
+    for (let i = 0; i < sorted.length; i++) {
+      for (let j = i + 1; j < sorted.length; j++) {
+        const a = sorted[i];
+        const b = sorted[j];
+        if (!a.date || !b.date) continue;
+        const da = new Date(`${a.date}T00:00:00`);
+        const db = new Date(`${b.date}T00:00:00`);
+        const diffDays = Math.round(Math.abs(db - da) / 86400000);
+
+        if (diffDays === 0) {
+          conflictIds.add(a.id);
+          conflictIds.add(b.id);
+          conflicts.push({
+            level: 'danger',
+            text: `🔴 严重同日撞期（${a.date}）：「${a.title}」与「${b.title}」在同一天！如均为线下跨省考试必须二选一，或核查上下午/线上场次能否错峰。`,
+          });
+        } else if (diffDays <= 2) {
+          const samePlace = a.city === b.city || /线上/.test(a.city) || /线上/.test(b.city);
+          if (!samePlace) {
+            tightIds.add(a.id);
+            tightIds.add(b.id);
+            conflicts.push({
+              level: 'warn',
+              text: `🟠 跨城连考紧张预警（相差 ${diffDays} 天）：${a.date}「${a.title}（${a.city}）」→ ${b.date}「${b.title}（${b.city}）」，请提前规划高铁/机票与住宿！`,
+            });
+          }
+        }
+      }
+    }
+    return { conflicts, conflictIds, tightIds };
+  }
+
+  function exportScheduleIcs() {
+    if (!mySchedule.length) return toast('你的排期表还是空的，先加入几场考试吧', 'error');
+    const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//CampusJobHub//ExamSchedule//CN'];
+    for (const ev of mySchedule) {
+      const dt = String(ev.date || '').replace(/-/g, '');
+      if (!/^\d{8}$/.test(dt)) continue;
+      lines.push(
+        'BEGIN:VEVENT',
+        `UID:${ev.id}@campusjobhub`,
+        `DTSTART;VALUE=DATE:${dt}`,
+        `SUMMARY:[${ev.stage}] ${ev.title}`,
+        `LOCATION:${ev.city || '待定'}`,
+        `DESCRIPTION:${(ev.note || '').replace(/\n/g, ' ')}（来源：阿盟本硕校招雷达）`,
+        'END:VEVENT'
+      );
+    }
+    lines.push('END:VCALENDAR');
+    const blob = new Blob([lines.join('\r\n')], { type: 'text/calendar;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = '阿盟笔面试日程表.ics';
+    a.click();
+    URL.revokeObjectURL(a.href);
+    toast('已导出 .ics 文件！手机点击该文件即可一键导入苹果/安卓系统日历', 'success');
+  }
+
+  function renderExamMasterTable() {
+    const q = document.getElementById('examCalSearch').value.trim().toLowerCase();
+    const cat = document.getElementById('examCalCat').value;
+    const addedSet = new Set(mySchedule.map((x) => x.id));
+
+    const list = EXAM_CALENDAR_DB.filter((e) => {
+      if (cat !== 'all' && e.cat !== cat) return false;
+      if (q && !`${e.name} ${e.city} ${e.writtenDate} ${e.risk}`.toLowerCase().includes(q)) return false;
+      return true;
+    });
+
+    document.getElementById('examMasterTableBody').innerHTML = list
+      .map((e) => {
+        const added = addedSet.has(e.id);
+        return `
+          <tr>
+            <td>
+              <div style="font-weight:700;">${esc(e.name)}</div>
+              <span class="tag ${e.isEstimate ? 'tag-amber' : 'tag-green'}">${e.isEstimate ? '历年规律预计（待官宣）' : '官方已确切发布'}</span>
+            </td>
+            <td><div><span class="tag tag-indigo">${esc(e.stage)}</span></div><div class="muted small" style="margin-top:3px;">${esc(e.city)}</div></td>
+            <td><strong>${esc(e.writtenDate)}</strong></td>
+            <td class="muted small">${esc(e.interviewWindow)}</td>
+            <td class="muted small" style="max-width:240px;">${esc(e.risk)}</td>
+            <td style="text-align:right;">
+              <button class="btn btn-sm ${added ? 'btn-outline' : 'btn-primary'}" data-add-cal="${e.id}" ${added ? 'disabled' : ''}>
+                ${added ? '✅ 已在排期' : '+ 加入检测冲突'}
+              </button>
+            </td>
+          </tr>
+        `;
+      })
+      .join('');
+
+    document.querySelectorAll('[data-add-cal]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const e = EXAM_CALENDAR_DB.find((x) => x.id === b.dataset.addCal);
+        if (!e) return;
+        addScheduleEvent({
+          id: e.id,
+          title: e.name,
+          date: e.examDateISO,
+          stage: e.stage,
+          time: e.isEstimate ? '预计窗口（待官宣）' : '以准考证为准',
+          city: e.city,
+          note: `${e.interviewWindow} | ${e.risk}`,
+          isEstimate: e.isEstimate,
+        });
+        toast(`已加入「${e.name}」并完成撞期检测`, 'success');
+      });
+    });
+  }
+
+  function renderScheduleView() {
+    const { conflicts, conflictIds, tightIds } = detectScheduleConflicts(mySchedule);
+    const badge = document.getElementById('badgeScheduleConflicts');
+    if (badge) {
+      badge.textContent = conflicts.length ? `撞${conflicts.length}` : mySchedule.length;
+      badge.classList.toggle('has-alerts', conflicts.some((c) => c.level === 'danger'));
+    }
+
+    const panel = document.getElementById('conflictSummaryCard');
+    const hasDanger = conflicts.some((c) => c.level === 'danger');
+    const hasWarn = conflicts.some((c) => c.level === 'warn');
+    panel.className = `card conflict-panel ${hasDanger ? 'has-danger' : hasWarn ? 'has-warn' : 'is-clear'}`;
+
+    if (conflicts.length) {
+      panel.innerHTML = `
+        <div style="font-weight:800;font-size:15px;">⚠️ 撞期冲突自动检测：发现 ${conflicts.length} 处时间冲突 / 紧邻风险！</div>
+        ${conflicts.map((c) => `<div class="conflict-item ${c.level}">${esc(c.text)}</div>`).join('')}
+      `;
+    } else {
+      panel.innerHTML = `
+        <div style="font-weight:800;font-size:15px;color:#047857;">✅ 当前已排期的 ${mySchedule.length} 场笔面试无同日撞期或跨城冲突！</div>
+        <div class="muted small" style="margin-top:4px;">试着在下方再加入同属“2027春季多省联考”的其他省份或同期银行春招，系统会自动触发红色撞期预警。</div>
+      `;
+    }
+
+    const listEl = document.getElementById('myScheduleList');
+    if (!mySchedule.length) {
+      listEl.innerHTML = `<div class="muted">暂无排期，请从下方各省考试总库一键加入或右侧手动录入。</div>`;
+    } else {
+      listEl.innerHTML = mySchedule
+        .map((ev) => {
+          const isC = conflictIds.has(ev.id);
+          const isT = tightIds.has(ev.id);
+          const left = daysLeft(ev.date);
+          const leftStr = left === null ? '' : left < 0 ? '已过' : left === 0 ? '就是今天' : `还有 ${left} 天`;
+          return `
+            <div class="sch-row ${isC ? 'is-conflict' : isT ? 'is-tight' : ''}">
+              <div style="display:flex;gap:12px;align-items:flex-start;">
+                <div class="sch-date-box">
+                  <div>${esc(ev.date)}</div>
+                  <div class="muted small" style="font-weight:500;">${esc(leftStr)}</div>
+                </div>
+                <div>
+                  <div style="font-weight:700;font-size:14px;">
+                    ${isC ? '🔴 ' : isT ? '🟠 ' : ''}${esc(ev.title)}
+                    <span class="tag tag-indigo" style="margin-left:4px;">${esc(ev.stage)}</span>
+                    ${ev.isEstimate ? '<span class="tag tag-amber">预计</span>' : ''}
+                  </div>
+                  <div class="muted small" style="margin-top:3px;">地点：${esc(ev.city)} · 时间：${esc(ev.time)}</div>
+                  ${ev.note ? `<div class="muted small" style="margin-top:2px;">📝 ${esc(ev.note)}</div>` : ''}
+                </div>
+              </div>
+              <button class="btn btn-sm btn-danger-ghost" data-del-sch="${esc(ev.id)}">移除</button>
+            </div>
+          `;
+        })
+        .join('');
+
+      listEl.querySelectorAll('[data-del-sch]').forEach((b) => {
+        b.addEventListener('click', () => {
+          mySchedule = mySchedule.filter((x) => x.id !== b.dataset.delSch);
+          writeLS(LS.mySchedule, mySchedule);
+          renderScheduleView();
+        });
+      });
+    }
+
+    renderExamMasterTable();
+  }
 
   let activeUniCat = 'all';
 

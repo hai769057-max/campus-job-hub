@@ -694,6 +694,142 @@ const BASE_JOBS = [
     status: 'wishlist',
     is_starred: 1,
   },
+  // 补充大型知名民企与龙头企业
+  {
+    company: '京东集团（JD）',
+    title: 'TET 管培生 / 供应链管理 / 商业分析 / 农特产运营研发',
+    industry: '互联网/AI科技',
+    degree: '本科/硕士',
+    recruit_type: '校招全职',
+    cities: '北京/上海/成都/武汉/广州',
+    salary: '20k-35k·16薪',
+    deadline: '',
+    open_status: '分批补录·以官网为准',
+    next_batch_hint: '秋招主批收尾，京东零售/物流供应链与日常实习持续开放；2027春招预计次年2–4月',
+    apply_url: 'https://campus.jd.com/',
+    source_name: '大厂官网入口',
+    source_type: 'curated',
+    tags: '农特产供应链,管培生,大厂',
+    summary: '京东零售生鲜农特产与京东物流供应链管培岗非常看重农业经济、供应链管理与数据分析背景。',
+    preferred_majors: ['农林经管/农业管理', '经济/金融/财会', '计算机/AI/软件', '不限专业'],
+    exam_mode: '笔试+面试',
+    interview_format: '结构化+无领导',
+    blind_mode: '非盲面',
+    written_exam_content: '行测综合能力测评（北森）+ 岗位专业题（研发考算法编程；管培/商分考商业案例分析）',
+    company_type: '互联网大厂',
+    work_intensity: '节奏较快',
+    work_intensity_note: '约50-56h/周，大促（618/双11）期间节奏较紧，平时双休为主',
+    status: 'wishlist',
+    is_starred: 0,
+  },
+  {
+    company: '顺丰集团（SF）',
+    title: '供应链解决方案 / 农产品冷链运营 / 管培生 / 数据分析',
+    industry: '制造/硬件/新能源/医药',
+    degree: '本科/硕士',
+    recruit_type: '校招全职',
+    cities: '深圳/郑州/武汉/成都/杭州/全国',
+    salary: '16w-28w/年',
+    deadline: '',
+    open_status: '分批补录·以官网为准',
+    next_batch_hint: '各省区经营管理与农产品寄递/冷链供应链持续滚动补录，春招预计2–4月',
+    apply_url: 'https://campus.sf-express.com/',
+    source_name: '龙头官网入口',
+    source_type: 'curated',
+    tags: '物流龙头,农产品冷链,管培生',
+    summary: '顺丰深度布局生鲜农产品寄递与智慧供应链，各省区管培生和数据分析岗对农林经管、经管硕士很友好。',
+    preferred_majors: ['农林经管/农业管理', '经济/金融/财会', '管理/公管/人文', '数学/统计/数据'],
+    exam_mode: '测评+面试',
+    interview_format: '结构化+无领导',
+    blind_mode: '非盲面',
+    written_exam_content: '线上行测能力与性格测评（部分科技岗加考编程/SQL笔试）',
+    company_type: '头部民企/制造龙头',
+    work_intensity: '节奏较快',
+    work_intensity_note: '约48-55h/周，职能与数据岗相对规律，高峰季偏忙',
+    status: 'wishlist',
+    is_starred: 0,
+  },
+  {
+    company: '美的集团（Midea）',
+    title: '“美跃计划”管培生 / 财经管理 / 供应链 / 研发工程师',
+    industry: '制造/硬件/新能源/医药',
+    degree: '本科/硕士/博士',
+    recruit_type: '春招补录',
+    cities: '佛山顺德/上海/武汉/重庆/合肥',
+    salary: '20w-36w/年',
+    deadline: '',
+    open_status: '秋招已截止·待春招',
+    next_batch_hint: '秋招主批收尾；2027春招补录预计次年2–4月，各事业部独立开放',
+    apply_url: 'https://careers.midea.com/',
+    source_name: '龙头官网入口',
+    source_type: 'curated',
+    tags: '世界500强民企,高薪制造业,管培体系好',
+    summary: '制造业国际化标杆民企，财经、供应链、数字化运营与研发待遇均居行业前列。',
+    preferred_majors: ['经济/金融/财会', '机械/材料/新能源', '电子/通信/自动化', '管理/公管/人文'],
+    exam_mode: '测评+面试',
+    interview_format: '半结构化',
+    blind_mode: '非盲面',
+    written_exam_content: '北森行测综合能力测评 + 性格测试，研发岗加考对应专业笔试',
+    company_type: '头部民企/制造龙头',
+    work_intensity: '节奏较快',
+    work_intensity_note: '约50-55h/周，提倡准点下班（近年推行反内卷），核心项目期有加班',
+    status: 'wishlist',
+    is_starred: 0,
+  },
+  {
+    company: '新希望集团（农牧食品龙头）',
+    title: '农牧产业管培生 / 战略分析 / 财务金融 / 乡村振兴项目',
+    industry: '制造/硬件/新能源/医药',
+    degree: '本科/硕士',
+    recruit_type: '校招全职',
+    cities: '成都/北京/郑州/全国各省',
+    salary: '15w-26w/年',
+    deadline: '',
+    open_status: '分批补录·以官网为准',
+    next_batch_hint: '新希望六和、新希望乳业等板块常年滚动校招补录，对川渝及农林高校毕业生非常友好',
+    apply_url: 'https://newhope.zhiye.com/',
+    source_name: '龙头官网入口',
+    source_type: 'curated',
+    tags: '川渝农牧巨头,农林经管对口,滚动招录',
+    summary: '中国领先的现代农牧与食品产业集团，总部成都，非常适合西南大学/川渝农林经管与农业管理硕士。',
+    preferred_majors: ['农林经管/农业管理', '经济/金融/财会', '生物/医药/食品', '管理/公管/人文'],
+    exam_mode: '仅面试',
+    interview_format: '结构化+无领导',
+    blind_mode: '非盲面',
+    written_exam_content: '免复杂笔试，仅轻量线上素质测评后直接进入群面与业务复试',
+    company_type: '头部民企/制造龙头',
+    work_intensity: '较规律偶加班',
+    work_intensity_note: '总部职能岗约45-50h/周、双休为主；一线基地轮岗期节奏略快',
+    status: 'wishlist',
+    is_starred: 1,
+  },
+  {
+    company: '海康威视（Hikvision）',
+    title: '软件/算法研发 / 行业解决方案（智慧农业/水利/政务） / 营销',
+    industry: '制造/硬件/新能源/医药',
+    degree: '本科/硕士',
+    recruit_type: '春招补录',
+    cities: '杭州/重庆/郑州/武汉/西安/全国',
+    salary: '20w-36w/年',
+    deadline: '',
+    open_status: '分批补录·以官网为准',
+    next_batch_hint: '秋招主批收尾，省区业务与研发春招补录预计次年2–4月',
+    apply_url: 'https://campushr.hikvision.com/',
+    source_name: '龙头官网入口',
+    source_type: 'curated',
+    tags: '安防物联网龙头,智慧农业方案,国资背景',
+    summary: '中电科控股的全球智能物联龙头，在各省会设有分公司，除研发外也招智慧农业/政务行业解决方案经理。',
+    preferred_majors: ['计算机/AI/软件', '电子/通信/自动化', '管理/公管/人文', '农林经管/农业管理'],
+    exam_mode: '笔试+面试',
+    interview_format: '半结构化',
+    blind_mode: '非盲面',
+    written_exam_content: '研发岗：专业编程/嵌入式笔试；解决方案/营销岗：行测测评 + 业务场景面',
+    company_type: '央国企/银行/院所',
+    work_intensity: '较规律偶加班',
+    work_intensity_note: '约45-52h/周，标准双休，研发项目交付期偶有加班',
+    status: 'wishlist',
+    is_starred: 0,
+  },
 ];
 
 async function fetchLiveV2exJobs() {
@@ -783,23 +919,53 @@ async function main() {
   const sampleMd = parseMd(getSampleMarkdownFeed());
   const v2ex = await fetchLiveV2exJobs();
 
+  function inferCompanyType(j) {
+    if (j.company_type) return j.company_type;
+    const t = `${j.company} ${j.industry}`;
+    if (/宝洁|联合利华|德勤/.test(t)) return '外企/咨询/快消';
+    if (/国央企|银行|研究所|电网|移动|中粮|先正达|航天|农科院|中科院|选调|电子科技|中信证券|中金/.test(t)) return '央国企/银行/院所';
+    if (/字节|腾讯|阿里|美团|华为|京东|月之暗面|小米/.test(t)) return '互联网大厂';
+    return '头部民企/制造龙头';
+  }
+
+  function inferWorkIntensity(j) {
+    if (j.work_intensity) return { level: j.work_intensity, note: j.work_intensity_note || '' };
+    const c = String(j.company || '');
+    if (/农发行|农科院|中科院|电网|选调|宝洁|联合利华/.test(c)) {
+      return { level: '轻松双休', note: '约40-45h/周，双休规范、WLB 较好（部分业务旺季偶有加班）' };
+    }
+    if (/农行|工行|招商银行|中粮|先正达|移动|航天|电子科技|伊利|中兴/.test(c)) {
+      return { level: '较规律偶加班', note: '约45-50h/周，双休为主，月末/季末或项目节点偶有加班' };
+    }
+    if (/字节|华为|大疆|牧原|中金|中信证券|德勤|月之暗面|宇树/.test(c)) {
+      return { level: '高强度冲刺', note: '约55-65h/周，高薪或强项目制节奏，旺季/研发冲刺强度高' };
+    }
+    return { level: '节奏较快', note: '约50-58h/周，大厂/头部制造常规节奏，平时加班较常见' };
+  }
+
   const now = new Date().toISOString();
-  const combined = [...BASE_JOBS, ...sampleJson, ...sampleMd, ...v2ex.items].map((j, idx) => ({
-    id: idx + 1,
-    status: j.status || 'wishlist',
-    is_starred: j.is_starred || 0,
-    notes: j.notes || '',
-    open_status: j.open_status || '分批补录·以官网为准',
-    next_batch_hint: j.next_batch_hint || '请点击网申核实官网实时开放批次',
-    preferred_majors: j.preferred_majors || ['不限专业'],
-    exam_mode: j.exam_mode || '笔试+面试',
-    interview_format: j.interview_format || '半结构化',
-    blind_mode: j.blind_mode || '非盲面',
-    written_exam_content: j.written_exam_content || '行测综合能力测评或岗位专业笔试',
-    created_at: now,
-    updated_at: now,
-    ...j,
-  }));
+  const combined = [...BASE_JOBS, ...sampleJson, ...sampleMd, ...v2ex.items].map((j, idx) => {
+    const wi = inferWorkIntensity(j);
+    return {
+      id: idx + 1,
+      status: j.status || 'wishlist',
+      is_starred: j.is_starred || 0,
+      notes: j.notes || '',
+      company_type: inferCompanyType(j),
+      work_intensity: wi.level,
+      work_intensity_note: wi.note,
+      open_status: j.open_status || '分批补录·以官网为准',
+      next_batch_hint: j.next_batch_hint || '请点击网申核实官网实时开放批次',
+      preferred_majors: j.preferred_majors || ['不限专业'],
+      exam_mode: j.exam_mode || '笔试+面试',
+      interview_format: j.interview_format || '半结构化',
+      blind_mode: j.blind_mode || '非盲面',
+      written_exam_content: j.written_exam_content || '行测综合能力测评或岗位专业笔试',
+      created_at: now,
+      updated_at: now,
+      ...j,
+    };
+  });
 
   const sources = [
     { name: '精选本硕校招名录（真实周期标注，无虚构截止日）', type: '官方周期核验', url: 'Curated Verified Schedule', industry_default: '全行业', status: 'ok', message: `已收录 ${BASE_JOBS.length + sampleJson.length + sampleMd.length} 家（已标注秋招截止/待春招/分批补录）` },
