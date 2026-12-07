@@ -1,17 +1,39 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const CAAS_SNAPSHOT_PATH = path.join(__dirname, 'caasSnapshot.json');
+
 // Compliant live public recruitment feed fetchers (executed by GitHub Actions every 6 hours)
 const UA = 'CampusJobHub-CloudSync/1.0 (+Compliant Public Recruitment Aggregator)';
 
 function stripTags(s = '') {
-  return String(s).replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+  return String(s)
+    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/&quot;/g, '"')
+    .replace(/\s+/g, ' ')
+    .trim();
 }
 
-async function fetchWithTimeout(url, ms = 10000) {
+async function fetchWithTimeout(url, ms = 12000) {
   const c = new AbortController();
   const t = setTimeout(() => c.abort(), ms);
   try {
     const r = await fetch(url, { headers: { 'User-Agent': UA }, signal: c.signal });
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
-    return await r.text();
+    const buf = await r.arrayBuffer();
+    const head = Buffer.from(buf.slice(0, 220)).toString('ascii').toLowerCase();
+    const ct = (r.headers.get('content-type') || '').toLowerCase();
+    const isGbk = /gbk|gb2312|gb18030/.test(ct) || /encoding=["']?gb(k|2312|18030)/.test(head);
+    if (isGbk) {
+      try { return new TextDecoder('gb18030').decode(buf); } catch {}
+    }
+    return new TextDecoder('utf-8').decode(buf);
   } finally {
     clearTimeout(t);
   }
@@ -21,7 +43,7 @@ async function fetchWithTimeout(url, ms = 10000) {
 export async function fetchSasacCentralSoe() {
   const url = 'http://www.sasac.gov.cn/n2588035/n2588325/n2588350/index.html';
   try {
-    const html = await fetchWithTimeout(url, 10000);
+    const html = await fetchWithTimeout(url, 15000);
     const re = /<a\b[^>]*href=["']([^"'#]+c\d+\/content\.html)["'][^>]*>([\s\S]*?)<\/a>/gi;
     const items = [];
     const seen = new Set();
@@ -71,11 +93,11 @@ export async function fetchSasacCentralSoe() {
   }
 }
 
-// 2. 中国农业科学院官网「人才招聘」专栏
+// 2. 中国农业科学院官网「人才招聘」专栏（22s 超时 + 自动快照兜底，防止海外节点偶发超时）
 export async function fetchCaasAgriRecruit() {
   const url = 'https://www.caas.cn/tzgg/rczp/index.htm';
   try {
-    const html = await fetchWithTimeout(url, 10000);
+    const html = await fetchWithTimeout(url, 22000);
     const re = /<a\b[^>]*href=["']([^"'#]*[a-f0-9]{16,}\.htm)["'][^>]*>([\s\S]*?)<\/a>/gi;
     const items = [];
     const seen = new Set();
@@ -113,11 +135,22 @@ export async function fetchCaasAgriRecruit() {
         work_intensity_note: '国家级农业科研院所，双休规范、学术氛围浓',
       });
     }
+    if (items.length > 0) {
+      fs.writeFileSync(CAAS_SNAPSHOT_PATH, JSON.stringify({ updated_at: new Date().toISOString(), items }, null, 2), 'utf8');
+    }
     return {
       source: { name: '中国农业科学院官网「人才招聘」专栏', type: '官方公告实时抓取', url, industry_default: '涉农科研院所', status: 'ok', message: `实时同步 ${items.length} 条中农科院及各所招聘公告` },
       items,
     };
   } catch (err) {
+    // Graceful fallback to last verified snapshot when GitHub overseas runner times out
+    if (fs.existsSync(CAAS_SNAPSHOT_PATH)) {
+      const snap = JSON.parse(fs.readFileSync(CAAS_SNAPSHOT_PATH, 'utf8'));
+      return {
+        source: { name: '中国农业科学院官网「人才招聘」专栏', type: '官方公告+云端快照', url, industry_default: '涉农科研院所', status: 'ok', message: `海外节点直连超时，已启用最近核验快照（${(snap.items || []).length} 条真实公告）` },
+        items: snap.items || [],
+      };
+    }
     return {
       source: { name: '中国农业科学院官网「人才招聘」专栏', type: '官方公告实时抓取', url, industry_default: '涉农科研院所', status: 'pending', message: `暂未连通：${err.message}` },
       items: [],
@@ -125,64 +158,77 @@ export async function fetchCaasAgriRecruit() {
   }
 }
 
-// 3. 高校人才网实时详情公告流
-export async function fetchGaoxiaojobLive() {
-  const url = 'https://www.gaoxiaojob.com/';
-  try {
-    const html = await fetchWithTimeout(url, 12000);
-    const re = /<a\b[^>]*href=["']([^"'#]*\/announcement\/detail\/\d+\.html)["'][^>]*>([\s\S]*?)<\/a>/gi;
-    const items = [];
-    const seen = new Set();
-    let m;
-    while ((m = re.exec(html)) && items.length < 10) {
-      const title = stripTags(m[2]);
-      const fullUrl = new URL(m[1], url).toString();
-      if (title.length < 10 || seen.has(fullUrl)) continue;
-      seen.add(fullUrl);
-      const comp = (title.match(/^(.{2,16}?(?:大学|学院|研究院|研究所|医院|中心|局|委))/) || [null, title.slice(0, 14)])[1];
-      items.push({
-        company: comp,
-        title,
-        industry: '国央企/银行/研究所',
-        company_type: '央国企/银行/院所',
-        degree: /博士/.test(title) && !/硕士|本科|行政|辅导员/.test(title) ? '博士' : '硕士/博士',
-        recruit_type: '校招全职',
-        cities: '全国高校/院所',
-        salary: '高校/事业编标准',
-        deadline: '',
-        open_status: '实时开放/可投',
-        next_batch_hint: '实时同步自高校人才网最新高校/科研院所招聘公告详情',
-        apply_url: fullUrl,
-        source_name: '高校人才网·实时公告',
-        source_type: 'collected',
-        tags: '高校/科研院所,硕博编制实时',
-        summary: title,
-        preferred_majors: ['管理/公管/人文', '农林经管/农业管理', '经济/金融/财会', '计算机/AI/软件'],
-        exam_mode: '笔试+面试',
-        interview_format: '结构化',
-        blind_mode: '双盲',
-        written_exam_content: '高校行政/辅导员/事业编常考公基/职测+申论或结构化面试；教研岗多免笔试直接试讲答辩',
-        work_intensity: '轻松双休',
-        work_intensity_note: '高校及科研院所普遍双休+寒暑假，WLB 极佳',
-      });
-    }
-    return {
-      source: { name: '高校人才网「高校与科研院所」实时公告', type: '公开详情页实时抓取', url, industry_default: '高校/科研院所', status: 'ok', message: `实时同步 ${items.length} 条最新高校与科研院所招聘` },
-      items,
-    };
-  } catch (err) {
-    return {
-      source: { name: '高校人才网「高校与科研院所」实时公告', type: '公开详情页实时抓取', url, industry_default: '高校/科研院所', status: 'pending', message: `暂未连通：${err.message}` },
-      items: [],
-    };
+// 3. 人民网 & 中国新闻网「高校就业与招聘政策」官方公开 RSS（严格过滤仅保留就业/招录/人才相关）
+export async function fetchOfficialEduCareerRss() {
+  const feeds = [
+    { name: '人民网·高校就业RSS', url: 'http://www.people.com.cn/rss/edu.xml' },
+    { name: '中新网·招考就业RSS', url: 'https://www.chinanews.com.cn/rss/edu.xml' },
+  ];
+  const MUST_CAREER = /(招聘|招录|校招|就业|毕业生|双选会|人才引进|选调|专场|岗位|考研|考公)/;
+  const items = [];
+  const seen = new Set();
+  let okCount = 0;
+
+  for (const f of feeds) {
+    try {
+      const xml = await fetchWithTimeout(f.url, 12000);
+      okCount++;
+      const blocks = xml.match(/<item\b[\s\S]*?<\/item>/gi) || [];
+      for (const blk of blocks) {
+        if (items.length >= 8) break;
+        const tm = blk.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+        const lm = blk.match(/<link[^>]*>([\s\S]*?)<\/link>/i);
+        const title = stripTags(tm ? tm[1] : '');
+        const link = stripTags(lm ? lm[1] : '');
+        if (!title || !link || seen.has(title) || !MUST_CAREER.test(title)) continue;
+        seen.add(title);
+        items.push({
+          company: f.name,
+          title,
+          industry: '国央企/银行/研究所',
+          company_type: '央国企/银行/院所',
+          degree: '本科/硕士/博士',
+          recruit_type: '校招全职',
+          cities: '全国高校/各省市',
+          salary: '详见官方公告',
+          deadline: '',
+          open_status: '实时开放/可投',
+          next_batch_hint: `实时同步自${f.name}，聚焦全国高校就业与招录官方动态`,
+          apply_url: link,
+          source_name: f.name,
+          source_type: 'collected',
+          tags: '权威官媒RSS,就业招录动态',
+          summary: title,
+          preferred_majors: ['不限专业', '农林经管/农业管理', '管理/公管/人文', '经济/金融/财会'],
+          exam_mode: '笔试+面试',
+          interview_format: '结构化',
+          blind_mode: '单盲',
+          written_exam_content: '详见公告原文（含24365专场、地方引才或公职招录说明）',
+          work_intensity: '轻松双休',
+          work_intensity_note: '官方就业政策与专场招聘动态',
+        });
+      }
+    } catch {}
   }
+
+  return {
+    source: {
+      name: '人民网 & 中新网「高校就业与招聘」官方 RSS',
+      type: 'RSS / Atom',
+      url: 'http://www.people.com.cn/rss/edu.xml',
+      industry_default: '高校就业/招录动态',
+      status: okCount > 0 ? 'ok' : 'pending',
+      message: okCount > 0 ? `连通 ${okCount}/2 官方 RSS，筛选出 ${items.length} 条就业/招录动态` : '待下次云端同步',
+    },
+    items,
+  };
 }
 
 // 4. Remotive 国际远程技术/数据分析开放 API
 export async function fetchRemotiveOpenApi() {
   const url = 'https://remotive.com/api/remote-jobs?limit=12';
   try {
-    const raw = await fetchWithTimeout(url, 10000);
+    const raw = await fetchWithTimeout(url, 12000);
     const data = JSON.parse(raw);
     const jobs = (data.jobs || []).slice(0, 6);
     const items = jobs.map((j) => ({
@@ -287,7 +333,7 @@ export async function fetchGithubSummer2027() {
 export async function fetchV2exPureJobs() {
   const url = 'https://www.v2ex.com/feed/jobs.xml';
   try {
-    const xml = await fetchWithTimeout(url, 10000);
+    const xml = await fetchWithTimeout(url, 12000);
     const entries = xml.match(/<entry\b[\s\S]*?<\/entry>/gi) || [];
     const items = [];
     const MUST_HIRE = /(校招|应届|实习|内推|诚聘|直招|招聘)/;

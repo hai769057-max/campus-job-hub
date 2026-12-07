@@ -6,7 +6,7 @@ import { EXTRA_VERIFIED_JOBS } from './extraJobs.js';
 import {
   fetchSasacCentralSoe,
   fetchCaasAgriRecruit,
-  fetchGaoxiaojobLive,
+  fetchOfficialEduCareerRss,
   fetchRemotiveOpenApi,
   fetchGithubSummer2027,
   fetchV2exPureJobs,
@@ -994,7 +994,7 @@ async function main() {
   const liveResults = await Promise.all([
     fetchSasacCentralSoe(),
     fetchCaasAgriRecruit(),
-    fetchGaoxiaojobLive(),
+    fetchOfficialEduCareerRss(),
     fetchRemotiveOpenApi(),
     fetchGithubSummer2027(),
     fetchV2exPureJobs(),
