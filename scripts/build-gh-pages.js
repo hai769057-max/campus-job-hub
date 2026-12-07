@@ -3,6 +3,14 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DEFAULT_PLATFORMS, getSampleJsonFeed, getSampleMarkdownFeed } from '../server/seed.js';
 import { EXTRA_VERIFIED_JOBS } from './extraJobs.js';
+import {
+  fetchSasacCentralSoe,
+  fetchCaasAgriRecruit,
+  fetchGaoxiaojobLive,
+  fetchRemotiveOpenApi,
+  fetchGithubSummer2027,
+  fetchV2exPureJobs,
+} from './liveSources.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -983,7 +991,16 @@ async function main() {
     };
   });
   const sampleMd = parseMd(getSampleMarkdownFeed());
-  const [v2ex, ghIntern] = await Promise.all([fetchLiveV2exJobs(), fetchGithubOpenCampusFeed()]);
+  const liveResults = await Promise.all([
+    fetchSasacCentralSoe(),
+    fetchCaasAgriRecruit(),
+    fetchGaoxiaojobLive(),
+    fetchRemotiveOpenApi(),
+    fetchGithubSummer2027(),
+    fetchV2exPureJobs(),
+  ]);
+  const liveItems = liveResults.flatMap((r) => r.items);
+  const liveSourceMeta = liveResults.map((r) => r.source);
 
   function inferCompanyType(j) {
     if (j.company_type) return j.company_type;
@@ -1010,7 +1027,7 @@ async function main() {
   }
 
   const now = new Date().toISOString();
-  const combined = [...BASE_JOBS, ...EXTRA_VERIFIED_JOBS, ...sampleJson, ...sampleMd, ...ghIntern.items, ...v2ex.items].map((j, idx) => {
+  const combined = [...BASE_JOBS, ...EXTRA_VERIFIED_JOBS, ...sampleJson, ...sampleMd, ...liveItems].map((j, idx) => {
     const wi = inferWorkIntensity(j);
     return {
       id: idx + 1,
@@ -1035,8 +1052,7 @@ async function main() {
 
   const sources = [
     { name: '精选本硕全行业名企校招库（银行/央国企/烟草/大厂/农牧/四大外企）', type: '官方周期核验', url: 'Curated Verified Schedule', industry_default: '全行业', status: 'ok', message: `已收录 ${BASE_JOBS.length + EXTRA_VERIFIED_JOBS.length + sampleJson.length + sampleMd.length} 家（含真实网申状态、工时强度与笔面试考纲）` },
-    { name: 'GitHub 开源 Summer2027-Internships 实时追踪库', type: 'Markdown 表格', url: 'https://github.com/vanshb03/Summer2027-Internships', industry_default: '互联网/AI/外企', status: ghIntern.ok ? 'ok' : 'pending', message: ghIntern.message },
-    { name: 'V2EX 酷工作纯招聘节点（严格去水帖）', type: 'RSS / Atom', url: 'https://www.v2ex.com/feed/jobs.xml', industry_default: '互联网/AI科技', status: v2ex.ok ? 'ok' : 'pending', message: v2ex.message },
+    ...liveSourceMeta,
   ];
 
   fs.copyFileSync(path.join(ROOT, 'public', 'css', 'style.css'), path.join(DOCS, 'css', 'style.css'));

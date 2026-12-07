@@ -44,13 +44,13 @@
   };
 
   const LS = {
-    jobs: 'campus_hub_static_jobs_v6',
+    jobs: 'campus_hub_static_jobs_v7',
     platforms: 'campus_hub_static_platforms_v1',
     settings: 'campus_hub_static_settings_v1',
     profile: 'campus_hub_static_profile_v1',
     resumeDraft: 'campus_hub_static_resume_v1',
     mySchedule: 'campus_hub_static_schedule_v1',
-    cloudMeta: 'campus_hub_static_cloud_meta_v6',
+    cloudMeta: 'campus_hub_static_cloud_meta_v7',
   };
 
   function readLS(k, fb) {
