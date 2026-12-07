@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>本硕校招雷达 · CampusJobHub</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-logo">校</div>
+        <div class="brand-text">
+          <div class="brand-title">本硕校招雷达</div>
+          <div class="brand-sub">CampusJobHub · 全栈聚合</div>
+        </div>
+      </div>
+
+      <nav class="nav-list" id="navList">
+        <button class="nav-item active" data-view="hub">
+          <span class="nav-icon">🧭</span>
+          <span class="nav-label">聚合搜索</span>
+          <span class="nav-badge" id="badgePlatforms">14</span>
+        </button>
+        <button class="nav-item" data-view="jobs">
+          <span class="nav-icon">🏢</span>
+          <span class="nav-label">企业信息库</span>
+          <span class="nav-badge" id="badgeJobs">0</span>
+        </button>
+        <button class="nav-item" data-view="kanban">
+          <span class="nav-icon">📋</span>
+          <span class="nav-label">投递看板</span>
+          <span class="nav-badge" id="badgeActiveApps">0</span>
+        </button>
+        <button class="nav-item" data-view="collector">
+          <span class="nav-icon">⚡</span>
+          <span class="nav-label">自动采集</span>
+          <span class="nav-badge" id="badgeSources">0</span>
+        </button>
+        <button class="nav-item" data-view="alerts">
+          <span class="nav-icon">🔔</span>
+          <span class="nav-label">截止提醒</span>
+          <span class="nav-badge urgent-badge" id="badgeAlerts">0</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="sync-pill" id="sidebarSyncStatus">
+          <span class="dot dot-green"></span>
+          <span>定时采集已启用</span>
+        </div>
+        <button class="btn btn-primary btn-block" id="btnQuickSync">
+          ⚡ 立即同步公开源
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main workspace -->
+    <main class="main-area">
+      <!-- Top Header -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <h1 class="page-title" id="pageTitle">主流招聘网站聚合搜索</h1>
+          <p class="page-subtitle" id="pageSubtitle">一站直达本硕高频招聘渠道，统一管理企业网申与截止日期</p>
+        </div>
+        <div class="topbar-actions">
+          <button class="btn btn-outline" id="btnOpenImport">📥 批量导入</button>
+          <a class="btn btn-outline" href="/api/jobs/export.csv" download>📤 导出 Excel</a>
+          <button class="btn btn-primary" id="btnOpenAddJob">+ 录入 / 识别链接</button>
+        </div>
+      </header>
+
+      <!-- Urgent Deadline Banner -->
+      <div class="urgent-banner hidden" id="urgentBanner">
+        <div class="urgent-banner-content">
+          <span class="urgent-tag">紧急提醒</span>
+          <span id="urgentBannerText"></span>
+        </div>
+        <button class="btn btn-sm btn-ghost" id="btnViewAlertsFromBanner">查看全部 →</button>
+      </div>
+
+      <!-- VIEW 1: Aggregation Hub -->
+      <section class="view active" id="view-hub">
+        <!-- KPI Cards -->
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-label">已收录招聘企业/岗位</div>
+            <div class="kpi-value" id="kpiTotalJobs">0</div>
+            <div class="kpi-foot">近7天新增 <strong id="kpiNew7d">0</strong> 条</div>
+          </div>
+          <div class="kpi-card kpi-urgent">
+            <div class="kpi-label">3天内紧急截止</div>
+            <div class="kpi-value" id="kpiUrgent">0</div>
+            <div class="kpi-foot">7天内即将截止 <strong id="kpiUpcoming">0</strong> 条</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">进行中投递（网申/笔面试）</div>
+            <div class="kpi-value" id="kpiInProgress">0</div>
+            <div class="kpi-foot">已获 Offer <strong id="kpiOffers">0</strong> 个</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">活跃自动采集源</div>
+            <div class="kpi-value" id="kpiSources">0</div>
+            <div class="kpi-foot" id="kpiLastSync">等待首次同步</div>
+          </div>
+        </div>
+
+        <!-- Unified Cross-Platform Search Card -->
+        <div class="card search-hero">
+          <div class="search-hero-head">
+            <div>
+              <h2>一键跨平台本硕校招检索</h2>
+              <p>输入岗位关键词、意向城市与学历层次，点击任意平台直达搜索页，或批量勾选多平台一键检索</p>
+            </div>
+            <div class="quick-keywords" id="quickKeywords">
+              <span>热搜：</span>
+              <button class="chip" data-kw="算法工程师">算法工程师</button>
+              <button class="chip" data-kw="Java 后端">Java 后端</button>
+              <button class="chip" data-kw="产品经理">产品经理</button>
+              <button class="chip" data-kw="嵌入式 硬件">嵌入式/硬件</button>
+              <button class="chip" data-kw="管培生">管培生</button>
+              <button class="chip" data-kw="选调 研究所">选调/研究所</button>
+            </div>
+          </div>
+
+          <div class="search-bar-grid">
+            <div class="field">
+              <label>岗位 / 企业关键词</label>
+              <input type="text" id="hubQuery" placeholder="例如：大模型算法、Java、芯片研发、银行科技、管培生..." />
+            </div>
+            <div class="field">
+              <label>意向城市</label>
+              <select id="hubCity">
+                <option value="">全国不限</option>
+                <option value="北京">北京</option>
+                <option value="上海">上海</option>
+                <option value="深圳">深圳</option>
+                <option value="杭州">杭州</option>
+                <option value="广州">广州</option>
+                <option value="南京">南京</option>
+                <option value="成都">成都</option>
+                <option value="武汉">武汉</option>
+                <option value="西安">西安</option>
+                <option value="苏州">苏州</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>学历层次</label>
+              <select id="hubDegree">
+                <option value="">不限</option>
+                <option value="本科">本科</option>
+                <option value="硕士">硕士</option>
+                <option value="博士">博士</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>招聘类型</label>
+              <select id="hubType">
+                <option value="校招">校招全职</option>
+                <option value="实习">暑期/日常实习</option>
+                <option value="提前批">提前批</option>
+                <option value="">不附加后缀</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="search-hero-actions">
+            <div class="left-tools">
+              <button class="btn btn-primary" id="btnBatchOpen">🚀 批量打开已选平台 (<span id="selectedPlatformCount">4</span>)</button>
+              <button class="btn btn-outline" id="btnSearchInRepo">🔎 同时筛选本地企业库</button>
+            </div>
+            <div class="right-tools">
+              <button class="btn btn-sm btn-ghost" id="btnSelectTopPlatforms">默认精选4站</button>
+              <button class="btn btn-sm btn-ghost" id="btnClearSelectedPlatforms">清空勾选</button>
+              <button class="btn btn-sm btn-outline" id="btnOpenAddPlatform">+ 添加高校就业网/渠道</button>
+            </div>
+          </div>
+
+          <div class="batch-links-drawer hidden" id="batchLinksDrawer">
+            <div class="drawer-head">
+              <strong>已生成对应搜索链接</strong>（如浏览器拦截了批量弹窗，可直接点击下方链接直达）
+              <button class="btn btn-sm btn-ghost" id="btnCloseBatchDrawer">收起</button>
+            </div>
+            <div class="batch-links-list" id="batchLinksList"></div>
+          </div>
+        </div>
+
+        <!-- Platform Directory -->
+        <div class="section-head">
+          <h3>本硕高频招聘网站导航</h3>
+          <div class="pill-tabs" id="platformCategoryTabs">
+            <button class="pill active" data-cat="all">全部平台</button>
+            <button class="pill" data-cat="官方权威">官方权威</button>
+            <button class="pill" data-cat="互联网科技">互联网科技</button>
+            <button class="pill" data-cat="国央企科研">国央企科研</button>
+            <button class="pill" data-cat="综合校招">综合校招</button>
+            <button class="pill" data-cat="硕博中高端">硕博中高端</button>
+            <button class="pill" data-cat="医药与垂类">医药与垂类</button>
+          </div>
+        </div>
+        <div class="platform-grid" id="platformGrid"></div>
+
+        <!-- Industry Snapshot -->
+        <div class="card industry-snapshot">
+          <div class="section-head" style="margin-bottom:12px;">
+            <h3>本地企业信息库 · 行业覆盖分布</h3>
+            <button class="btn btn-sm btn-ghost" id="btnGoJobsFromSnapshot">进入完整企业库 →</button>
+          </div>
+          <div class="industry-bars" id="industryBars"></div>
+        </div>
+      </section>
+
+      <!-- VIEW 2: Jobs Repository -->
+      <section class="view" id="view-jobs">
+        <div class="card filter-bar">
+          <div class="filter-row">
+            <input type="text" id="filterQ" class="search-input" placeholder="搜索企业名、岗位、城市、标签或备注..." />
+            <select id="filterIndustry">
+              <option value="all">全部行业</option>
+              <option value="互联网/AI科技">互联网/AI科技</option>
+              <option value="国央企/银行/研究所">国央企/银行/研究所</option>
+              <option value="制造/硬件/新能源/医药">制造/硬件/新能源/医药</option>
+              <option value="金融/咨询/快消">金融/咨询/快消</option>
+            </select>
+            <select id="filterDegree">
+              <option value="all">全部学历</option>
+              <option value="本科">含本科</option>
+              <option value="硕士">含硕士</option>
+              <option value="博士">含博士</option>
+            </select>
+            <select id="filterRecruitType">
+              <option value="all">全部批次</option>
+              <option value="校招全职">校招全职</option>
+              <option value="实习">实习</option>
+              <option value="提前批">提前批</option>
+              <option value="春招补录">春招补录</option>
+            </select>
+            <select id="filterSourceType">
+              <option value="all">全部来源</option>
+              <option value="collected">自动采集</option>
+              <option value="curated">内置精选</option>
+              <option value="manual">手动录入</option>
+              <option value="imported">表格导入</option>
+            </select>
+            <select id="filterSort">
+              <option value="updated">最新更新</option>
+              <option value="deadline">截止日期最近</option>
+              <option value="created">最新收录</option>
+            </select>
+          </div>
+          <div class="filter-toggles">
+            <label class="check-label"><input type="checkbox" id="filterUrgent" /> 仅看 7 天内截止</label>
+            <label class="check-label"><input type="checkbox" id="filterStarred" /> 仅看星标收藏</label>
+            <span class="result-count" id="jobsResultCount">共 0 条记录</span>
+          </div>
+        </div>
+
+        <div class="card table-card">
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th style="width:36px;"></th>
+                  <th>企业与岗位</th>
+                  <th>行业 / 学历</th>
+                  <th>城市 / 薪资</th>
+                  <th>截止日期</th>
+                  <th>投递状态</th>
+                  <th>来源</th>
+                  <th style="text-align:right;">操作</th>
+                </tr>
+              </thead>
+              <tbody id="jobsTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 3: Kanban Tracker -->
+      <section class="view" id="view-kanban">
+        <div class="kanban-toolbar">
+          <div class="kanban-hint">提示：可直接拖拽卡片切换投递阶段，或点击卡片编辑笔面试进度与备注</div>
+          <div class="kanban-stats" id="kanbanSummaryText"></div>
+        </div>
+        <div class="kanban-board" id="kanbanBoard"></div>
+      </section>
+
+      <!-- VIEW 4: Auto Collector & Open Sources -->
+      <section class="view" id="view-collector">
+        <div class="collector-top-grid">
+          <div class="card">
+            <div class="card-head-row">
+              <div>
+                <h3>自动定时采集引擎</h3>
+                <p class="muted">按设定周期自动拉取已启用的公开校招源，自动去重、识别学历与截止日期并写入本地 SQLite 数据库</p>
+              </div>
+              <button class="btn btn-primary" id="btnRunCollectorNow">⚡ 立即执行全量采集</button>
+            </div>
+            <div class="scheduler-meta" id="schedulerMeta"></div>
+            <div class="scheduler-form">
+              <label class="check-label">
+                <input type="checkbox" id="setCollectorEnabled" /> 启用后台定时采集
+              </label>
+              <div class="inline-field">
+                <span>采集间隔（分钟）：</span>
+                <input type="number" id="setCollectorInterval" min="5" max="1440" value="120" />
+              </div>
+              <button class="btn btn-outline btn-sm" id="btnSaveScheduler">保存采集策略</button>
+            </div>
+          </div>
+
+          <div class="card compliance-card">
+            <h3>合规数据源接入说明</h3>
+            <ul class="bullet-list">
+              <li><strong>RSS / Atom 订阅源</strong>：支持高校就业中心 RSS、技术社区招聘 RSS（如 V2EX Jobs）及公开求职订阅。</li>
+              <li><strong>GitHub 开源校招表（Markdown Table）</strong>：直接粘贴 GitHub 校招汇总仓库的 <code>raw.githubusercontent.com</code> 链接，自动解析企业、岗位、截止日期与网申链接。</li>
+              <li><strong>开放 JSON 接口 / 公开公告页</strong>：支持标准 JSON 岗位数组或高校就业网/企业公开招聘列表页链接提取。</li>
+              <li><strong>商业站点说明</strong>：BOSS 直聘、智联、猎聘等需登录/有反爬限制，请使用首页「聚合搜索」直达，或将心仪链接粘贴到「录入/识别链接」中统一追踪。</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head-row">
+            <h3>已配置的公开数据源</h3>
+            <button class="btn btn-primary btn-sm" id="btnOpenAddSource">+ 添加公开数据源</button>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>状态</th>
+                  <th>数据源名称与链接</th>
+                  <th>解析类型</th>
+                  <th>默认分类 / 学历</th>
+                  <th>最近采集结果</th>
+                  <th style="text-align:right;">操作</th>
+                </tr>
+              </thead>
+              <tbody id="sourcesTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>最近采集运行日志</h3>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>执行时间</th>
+                  <th>触发方式</th>
+                  <th>检测源数</th>
+                  <th>抓取 / 新增 / 去重</th>
+                  <th>摘要</th>
+                </tr>
+              </thead>
+              <tbody id="runsTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 5: Alerts & Webhook Settings -->
+      <section class="view" id="view-alerts">
+        <div class="alerts-grid">
+          <div class="alerts-left">
+            <div class="card">
+              <div class="card-head-row">
+                <h3>🔥 临近网申截止预警</h3>
+                <span class="muted" id="deadlineRuleText"></span>
+              </div>
+              <div id="deadlineCardsList" class="deadline-list"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-head-row">
+                <h3>🔔 系统与新岗位提醒动态</h3>
+                <button class="btn btn-sm btn-outline" id="btnMarkAllRead">全部标为已读</button>
+              </div>
+              <div id="alertsTimeline" class="alerts-timeline"></div>
+            </div>
+          </div>
+
+          <div class="alerts-right">
+            <div class="card">
+              <h3>推送与提醒配置</h3>
+              <p class="muted" style="margin-bottom:14px;">支持浏览器桌面提醒，以及飞书 / 钉钉 / 企业微信 / 自定义 Webhook 实时推送新岗位和截止预警。</p>
+
+              <div class="form-stack">
+                <div class="form-row-2">
+                  <div class="field">
+                    <label>紧急预警阈值（天）</label>
+                    <input type="number" id="setUrgentDays" min="1" max="14" value="3" />
+                  </div>
+                  <div class="field">
+                    <label>常规提醒阈值（天）</label>
+                    <input type="number" id="setWarnDays" min="2" max="30" value="7" />
+                  </div>
+                </div>
+
+                <label class="check-label">
+                  <input type="checkbox" id="setBrowserNotify" /> 开启浏览器页面/桌面提醒
+                </label>
+                <button class="btn btn-outline btn-sm" id="btnTestBrowserNotify">🔔 测试浏览器桌面通知</button>
+
+                <hr class="divider" />
+
+                <label class="check-label">
+                  <input type="checkbox" id="setWebhookEnabled" /> 启用 Webhook 实时推送（新岗位 / 每日汇总）
+                </label>
+
+                <div class="field">
+                  <label>推送渠道类型</label>
+                  <select id="setWebhookType">
+                    <option value="feishu">飞书自定义机器人 (Feishu)</option>
+                    <option value="dingtalk">钉钉自定义机器人 (DingTalk)</option>
+                    <option value="wecom">企业微信机器人 (WeCom)</option>
+                    <option value="custom">通用 JSON Webhook</option>
+                  </select>
+                </div>
+
+                <div class="field">
+                  <label>Webhook URL</label>
+                  <input type="url" id="setWebhookUrl" placeholder="https://open.feishu.cn/open-apis/bot/v2/hook/..." />
+                </div>
+
+                <div class="btn-row">
+                  <button class="btn btn-primary" id="btnSaveNotifySettings">保存提醒设置</button>
+                  <button class="btn btn-outline" id="btnTestWebhook">发送测试推送</button>
+                  <button class="btn btn-outline" id="btnPushDigest">推送今日截止汇总</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Modal: Add / Edit Job with URL Auto-Recognition -->
+  <div class="modal-backdrop hidden" id="jobModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="jobModalTitle">录入招聘企业 / 粘贴链接自动识别</h3>
+        <button class="icon-btn" data-close="jobModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="url-parse-box">
+          <label>快捷方式：粘贴企业校招网申链接，自动识别页面标题、学历与行业</label>
+          <div class="url-parse-row">
+            <input type="url" id="parseUrlInput" placeholder="https://jobs.xxx.com/campus/..." />
+            <button class="btn btn-primary btn-sm" id="btnParseUrl">✨ 智能识别</button>
+          </div>
+          <div class="muted small" id="parseUrlStatus"></div>
+        </div>
+
+        <form id="jobForm" class="form-stack">
+          <input type="hidden" id="jobId" />
+          <div class="form-row-2">
+            <div class="field">
+              <label>企业名称 *</label>
+              <input type="text" id="jobCompany" required placeholder="例如：华为 / 国家电网 / 字节跳动" />
+            </div>
+            <div class="field">
+              <label>招聘岗位 / 方向 *</label>
+              <input type="text" id="jobTitle" required placeholder="例如：大模型算法工程师 / 金融科技岗" />
+            </div>
+          </div>
+          <div class="form-row-3">
+            <div class="field">
+              <label>行业分类</label>
+              <select id="jobIndustry">
+                <option value="互联网/AI科技">互联网/AI科技</option>
+                <option value="国央企/银行/研究所">国央企/银行/研究所</option>
+                <option value="制造/硬件/新能源/医药">制造/硬件/新能源/医药</option>
+                <option value="金融/咨询/快消">金融/咨询/快消</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>学历要求</label>
+              <select id="jobDegree">
+                <option value="本科/硕士">本科/硕士</option>
+                <option value="本科/硕士/博士">本科/硕士/博士</option>
+                <option value="硕士/博士">硕士/博士</option>
+                <option value="硕士">仅硕士</option>
+                <option value="本科">本科</option>
+                <option value="博士">博士</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>招聘类型</label>
+              <select id="jobRecruitType">
+                <option value="校招全职">校招全职</option>
+                <option value="实习">实习</option>
+                <option value="提前批">提前批</option>
+                <option value="春招补录">春招补录</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-row-3">
+            <div class="field">
+              <label>工作城市</label>
+              <input type="text" id="jobCities" placeholder="例如：北京/上海/深圳" />
+            </div>
+            <div class="field">
+              <label>薪资参考</label>
+              <input type="text" id="jobSalary" placeholder="例如：25k-38k·15薪" />
+            </div>
+            <div class="field">
+              <label>网申截止日期</label>
+              <input type="date" id="jobDeadline" />
+            </div>
+          </div>
+          <div class="form-row-2">
+            <div class="field">
+              <label>网申 / 招聘链接</label>
+              <input type="url" id="jobApplyUrl" placeholder="https://..." />
+            </div>
+            <div class="field">
+              <label>当前投递状态</label>
+              <select id="jobStatus">
+                <option value="wishlist">待投递</option>
+                <option value="applied">已网申</option>
+                <option value="written_test">笔试/测评</option>
+                <option value="interview">面试中</option>
+                <option value="offer">已获Offer</option>
+                <option value="rejected">已结束/婉拒</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label>关键词标签（逗号分隔）</label>
+            <input type="text" id="jobTags" placeholder="例如：内推,AI,高转正,落户" />
+          </div>
+          <div class="field">
+            <label>岗位简介</label>
+            <textarea id="jobSummary" rows="2" placeholder="岗位核心要求或批次说明"></textarea>
+          </div>
+          <div class="field">
+            <label>个人投递备注（内推码、网申账号、笔面试时间与复盘）</label>
+            <textarea id="jobNotes" rows="3" placeholder="记录内推码、测评截止时间、一面问题等..."></textarea>
+          </div>
+          <div class="modal-foot">
+            <button type="button" class="btn btn-outline" data-close="jobModal">取消</button>
+            <button type="submit" class="btn btn-primary">保存企业信息</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Batch Import (CSV / Excel Copy-Paste) -->
+  <div class="modal-backdrop hidden" id="importModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h3>批量导入招聘企业（支持 CSV 文件或直接从 Excel/飞书表格粘贴）</h3>
+        <button class="icon-btn" data-close="importModal">✕</button>
+      </div>
+      <div class="modal-body form-stack">
+        <div class="field">
+          <label>方式一：选择本地 CSV 文件</label>
+          <input type="file" id="importFileInput" accept=".csv,.tsv,.txt" />
+        </div>
+        <div class="field">
+          <label>方式二：直接粘贴表格内容（逗号或 Tab 分隔，第一行为表头：企业,岗位,行业,学历,城市,薪资,截止日期,网申链接,备注）</label>
+          <textarea id="importTextarea" rows="8" placeholder="企业,岗位,行业,学历,城市,薪资,截止日期,网申链接,备注&#10;蔚来汽车,智能驾驶算法工程师,制造/硬件/新能源/医药,硕士/博士,上海/北京,26k-40k,2026-12-20,https://nio.zhiye.com/,重点关注"></textarea>
+        </div>
+        <div class="muted small" id="importPreviewInfo">支持自动去重，已存在的相同企业+岗位会自动更新截止日期和链接。</div>
+        <div class="modal-foot">
+          <button type="button" class="btn btn-outline" data-close="importModal">取消</button>
+          <button type="button" class="btn btn-primary" id="btnConfirmImport">确认导入</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Add Public Data Source -->
+  <div class="modal-backdrop hidden" id="sourceModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h3>添加公开自动采集源</h3>
+        <button class="icon-btn" data-close="sourceModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <form id="sourceForm" class="form-stack">
+          <div class="field">
+            <label>数据源名称 *</label>
+            <input type="text" id="srcName" required placeholder="例如：清华大学就业网 RSS / GitHub 2027秋招汇总表" />
+          </div>
+          <div class="field">
+            <label>解析格式类型 *</label>
+            <select id="srcType">
+              <option value="rss">RSS / Atom 订阅源</option>
+              <option value="markdown_table">Markdown 表格（GitHub 开源校招汇总 Raw URL）</option>
+              <option value="json">公开 JSON 数据接口</option>
+              <option value="html_links">公开招聘公告网页（自动提取招聘链接）</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>数据源 URL *</label>
+            <input type="url" id="srcUrl" required placeholder="https://raw.githubusercontent.com/... 或 https://.../rss.xml" />
+          </div>
+          <div class="form-row-2">
+            <div class="field">
+              <label>默认行业归类</label>
+              <select id="srcIndustry">
+                <option value="互联网/AI科技">互联网/AI科技</option>
+                <option value="国央企/银行/研究所">国央企/银行/研究所</option>
+                <option value="制造/硬件/新能源/医药">制造/硬件/新能源/医药</option>
+                <option value="金融/咨询/快消">金融/咨询/快消</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>默认学历标签</label>
+              <select id="srcDegree">
+                <option value="本科/硕士">本科/硕士</option>
+                <option value="本科/硕士/博士">本科/硕士/博士</option>
+                <option value="硕士/博士">硕士/博士</option>
+              </select>
+            </div>
+          </div>
+          <div class="modal-foot">
+            <button type="button" class="btn btn-outline" data-close="sourceModal">取消</button>
+            <button type="submit" class="btn btn-primary">添加并保存</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Add Custom Platform -->
+  <div class="modal-backdrop hidden" id="platformModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h3>添加自定义招聘网站 / 高校就业信息网</h3>
+        <button class="icon-btn" data-close="platformModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <form id="platformForm" class="form-stack">
+          <div class="field">
+            <label>网站名称 *</label>
+            <input type="text" id="platName" required placeholder="例如：浙江大学就业指导中心" />
+          </div>
+          <div class="field">
+            <label>官网首页地址 *</label>
+            <input type="url" id="platHomeUrl" required placeholder="https://www.career.zju.edu.cn/" />
+          </div>
+          <div class="field">
+            <label>搜索链接模板（可选，用 {q} 代表关键词）</label>
+            <input type="url" id="platSearchTpl" placeholder="例如：https://xxx.edu.cn/search?kw={q}（留空则直接打开首页）" />
+          </div>
+          <div class="form-row-2">
+            <div class="field">
+              <label>渠道分类</label>
+              <select id="platCategory">
+                <option value="官方权威">官方权威</option>
+                <option value="互联网科技">互联网科技</option>
+                <option value="国央企科研">国央企科研</option>
+                <option value="综合校招">综合校招</option>
+                <option value="硕博中高端">硕博中高端</option>
+                <option value="医药与垂类">医药与垂类</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>适合学历</label>
+              <input type="text" id="platDegrees" value="本科 / 硕士 / 博士" />
+            </div>
+          </div>
+          <div class="field">
+            <label>简短介绍</label>
+            <input type="text" id="platDesc" placeholder="例如：本校就业网，实时发布校内宣讲会、选调生与重点单位直招" />
+          </div>
+          <div class="modal-foot">
+            <button type="button" class="btn btn-outline" data-close="platformModal">取消</button>
+            <button type="submit" class="btn btn-primary">添加到导航</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>

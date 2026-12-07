@@ -1,0 +1,13 @@
+{
+  "name": "campus-job-hub",
+  "version": "1.0.0",
+  "description": "大学生与硕士生校招招聘网站聚合导航、公开数据源定时采集与投递追踪全栈系统",
+  "type": "module",
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js"
+  },
+  "engines": {
+    "node": ">=22.5.0"
+  }
+}
