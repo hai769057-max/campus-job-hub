@@ -3,18 +3,19 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>本硕校招雷达 · CampusJobHub</title>
+  <title>阿盟本硕校招雷达 · CampusJobHub</title>
   <link rel="stylesheet" href="./css/style.css" />
 </head>
 <body>
+  <div class="page-watermark" aria-hidden="true"></div>
   <div class="app-shell">
     <!-- Sidebar -->
     <aside class="sidebar">
       <div class="brand">
         <div class="brand-logo">校</div>
         <div class="brand-text">
-          <div class="brand-title">本硕校招雷达</div>
-          <div class="brand-sub">CampusJobHub · 全栈聚合</div>
+          <div class="brand-title">阿盟本硕校招雷达</div>
+          <div class="brand-sub">CampusJobHub · 专业匹配版</div>
         </div>
       </div>
 
@@ -23,6 +24,16 @@
           <span class="nav-icon">🧭</span>
           <span class="nav-label">聚合搜索</span>
           <span class="nav-badge" id="badgePlatforms">14</span>
+        </button>
+        <button class="nav-item" data-view="match">
+          <span class="nav-icon">🎯</span>
+          <span class="nav-label">专业匹配预测</span>
+          <span class="nav-badge" id="badgeHighMatch">0</span>
+        </button>
+        <button class="nav-item" data-view="resume">
+          <span class="nav-icon">✍️</span>
+          <span class="nav-label">简历技巧与生成</span>
+          <span class="nav-badge">Skill</span>
         </button>
         <button class="nav-item" data-view="jobs">
           <span class="nav-icon">🏢</span>
@@ -212,11 +223,136 @@
         </div>
       </section>
 
+      <!-- VIEW 1.5: Major Match Predictor -->
+      <section class="view" id="view-match">
+        <div class="card search-hero">
+          <div class="search-hero-head">
+            <div>
+              <h2>🎯 个人专业匹配度智能预测</h2>
+              <p>设置你的学历、专业方向与个人优势标签，系统自动为全库企业计算匹配分数（0–100%）、给出投递优先级与笔面试备考建议</p>
+            </div>
+            <button class="btn btn-primary" id="btnSaveProfileMatch">✨ 保存画像并重新预测</button>
+          </div>
+          <div class="search-bar-grid">
+            <div class="field">
+              <label>我的学历</label>
+              <select id="profDegree">
+                <option value="硕士">硕士研究生</option>
+                <option value="本科">本科</option>
+                <option value="博士">博士研究生</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>专业大类（核心匹配权重）</label>
+              <select id="profMajorGroup">
+                <option value="农林经管/农业管理">农林经管 / 农业管理</option>
+                <option value="经济/金融/财会">经济 / 金融 / 财会</option>
+                <option value="管理/公管/人文">管理 / 公共管理 / 人文社科</option>
+                <option value="计算机/AI/软件">计算机 / AI / 软件工程</option>
+                <option value="电子/通信/自动化">电子 / 通信 / 自动化</option>
+                <option value="机械/材料/新能源">机械 / 材料 / 新能源</option>
+                <option value="数学/统计/数据">数学 / 统计 / 数据科学</option>
+                <option value="环境/资源/地理">环境 / 资源 / 地理</option>
+                <option value="生物/医药/食品">生物 / 医药 / 食品</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>细分研究方向 / 具体专业</label>
+              <input type="text" id="profMajorDetail" value="农业管理（资源与环境经济）/ 农林经济管理" placeholder="如：资源与环境经济、金融工程、人工智能" />
+            </div>
+            <div class="field">
+              <label>个人加分标签（逗号分隔）</label>
+              <input type="text" id="profSkills" value="中共党员, 班长, SSCI论文, MATLAB, 数据分析, 报告撰写, 211/双一流" placeholder="如：党员, 实习, Python, MATLAB, 英语六级" />
+            </div>
+          </div>
+        </div>
+
+        <div class="kpi-grid" id="matchStatsGrid"></div>
+        <div class="match-grid" id="matchResultGrid"></div>
+      </section>
+
+      <!-- VIEW 1.8: Resume Writing Skill & One-Click Generator -->
+      <section class="view" id="view-resume">
+        <div class="card">
+          <div class="card-head-row">
+            <div>
+              <h2>📚 GitHub 开源校招简历技巧 Skill（六大板块高分写法）</h2>
+              <p class="muted">融合 GitHub 高星开源指南（<code>liyupi/coder-resume-guide</code>、<code>billryan/resume</code>、Google XYZ 与 STAR 法则），点击下方板块查看避坑与改写示范</p>
+            </div>
+            <div class="pill-tabs" id="resumeGuideTabs"></div>
+          </div>
+          <div id="resumeGuideDetail" class="guide-detail-box"></div>
+        </div>
+
+        <div class="resume-studio-grid">
+          <div class="card">
+            <div class="card-head-row">
+              <div>
+                <h3>✍️ 结合个人简历 · 一键生成定制版</h3>
+                <p class="muted small">所有信息仅保存在你的本地浏览器，绝不上传公开网络</p>
+              </div>
+              <button class="btn btn-sm btn-outline" id="btnFillDemoResume">填充示例模板</button>
+            </div>
+
+            <div class="form-stack">
+              <div class="field">
+                <label>目标投递方向（自动切换排版侧重点与话术）</label>
+                <select id="resTrack">
+                  <option value="bank">🏦 银行 / 政策性银行 / 金融经管版</option>
+                  <option value="soe">🏛️ 央国企 / 农科院 / 选调生综合管理版</option>
+                  <option value="tech">💻 互联网 / 商业分析 / 管培生版</option>
+                </select>
+              </div>
+              <div class="form-row-3">
+                <div class="field"><label>姓名</label><input type="text" id="resName" placeholder="你的姓名" /></div>
+                <div class="field"><label>求职意向</label><input type="text" id="resTarget" placeholder="如：银行管培生 / 农业政策分析" /></div>
+                <div class="field"><label>政治面貌 / 届别</label><input type="text" id="resPolitics" placeholder="如：中共党员 · 2027届硕士" /></div>
+              </div>
+              <div class="form-row-2">
+                <div class="field"><label>电话（仅本地显示）</label><input type="text" id="resPhone" placeholder="138-xxxx-xxxx" /></div>
+                <div class="field"><label>邮箱（仅本地显示）</label><input type="text" id="resEmail" placeholder="name@example.com" /></div>
+              </div>
+              <div class="field">
+                <label>教育背景（每行一段：学校 | 专业与学历 | 时间 | 课程/GPA）</label>
+                <textarea id="resEdu" rows="3" placeholder="例如：XX大学（211/双一流）| 农业管理·硕士 | 2024.09-2027.06 | GPA 3.79，核心课程：现代管理学、农业政策学"></textarea>
+              </div>
+              <div class="field">
+                <label>实习经历（每行一条，一键自动用 XYZ/STAR 强动词优化）</label>
+                <textarea id="resIntern" rows="4" placeholder="例如：XX信息技术公司 · 财务处实习（2025.11-2026.06）：参与农业资源信息整理与乡村土地基础数据统计，协助涉农项目资料归档。"></textarea>
+              </div>
+              <div class="field">
+                <label>科研与项目实践（每行一条）</label>
+                <textarea id="resProject" rows="3" placeholder="例如：SSCI 期刊共同第一作者：运用 MATLAB 开展数据分析并撰写正文；参与农科院农业执法评估报告撰写。"></textarea>
+              </div>
+              <div class="field">
+                <label>校园职务与荣誉奖项（每行一条）</label>
+                <textarea id="resCampus" rows="3" placeholder="例如：研究生班长（2024-2025）；连续三年获二等学业奖学金、优秀研究生干部、优秀共青团员。"></textarea>
+              </div>
+              <div class="field">
+                <label>技能与证书（按技能/工具/语言分组更易过 ATS 筛查）</label>
+                <input type="text" id="resSkills" placeholder="如：MATLAB、Excel/Word、CET-4、普通话二甲/二乙、C1驾照" />
+              </div>
+
+              <div class="btn-row">
+                <button class="btn btn-primary" id="btnGenResume">✨ 一键应用 XYZ 法则生成并体检</button>
+                <button class="btn btn-outline" id="btnCopyResumeMd">📋 复制 Markdown</button>
+                <button class="btn btn-outline" id="btnPrintResume">🖨️ 打印 / 导出 PDF</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="resume-preview-col">
+            <div class="card" id="resumeDiagCard"></div>
+            <div class="resume-paper" id="resumePaperPreview"></div>
+          </div>
+        </div>
+      </section>
+
       <!-- VIEW 2: Jobs Repository -->
       <section class="view" id="view-jobs">
         <div class="card filter-bar">
           <div class="filter-row">
-            <input type="text" id="filterQ" class="search-input" placeholder="搜索企业名、岗位、城市、标签或备注..." />
+            <input type="text" id="filterQ" class="search-input" placeholder="搜索企业名、岗位、笔试内容、城市或备注..." />
             <select id="filterIndustry">
               <option value="all">全部行业</option>
               <option value="互联网/AI科技">互联网/AI科技</option>
@@ -239,20 +375,45 @@
             </select>
             <select id="filterSourceType">
               <option value="all">全部来源</option>
-              <option value="collected">自动采集</option>
+              <option value="collected">云端采集</option>
               <option value="curated">内置精选</option>
               <option value="manual">手动录入</option>
               <option value="imported">表格导入</option>
             </select>
             <select id="filterSort">
+              <option value="match">🎯 专业匹配度最高</option>
+              <option value="deadline">⏰ 截止日期最近</option>
               <option value="updated">最新更新</option>
-              <option value="deadline">截止日期最近</option>
               <option value="created">最新收录</option>
+            </select>
+          </div>
+          <!-- Exam & Interview Filter Status Bar -->
+          <div class="exam-filter-strip">
+            <span class="strip-label">考核状态筛选：</span>
+            <select id="filterExamMode" class="compact-sel">
+              <option value="all">考核形式（全部）</option>
+              <option value="笔试+面试">笔试 + 面试都有</option>
+              <option value="仅面试">仅面试（免笔试）</option>
+              <option value="测评+面试">测评 + 面试</option>
+            </select>
+            <select id="filterInterviewFormat" class="compact-sel">
+              <option value="all">面试形式（全部）</option>
+              <option value="结构化">结构化</option>
+              <option value="无领导小组">无领导小组</option>
+              <option value="结构化+无领导">结构化 + 无领导</option>
+              <option value="半结构化">半结构化 / 业务面</option>
+            </select>
+            <select id="filterBlindMode" class="compact-sel">
+              <option value="all">盲面机制（全部）</option>
+              <option value="双盲">双盲面试</option>
+              <option value="单盲">单盲面试</option>
+              <option value="非盲面">非盲面（公开简历）</option>
             </select>
           </div>
           <div class="filter-toggles">
             <label class="check-label"><input type="checkbox" id="filterUrgent" /> 仅看 7 天内截止</label>
             <label class="check-label"><input type="checkbox" id="filterStarred" /> 仅看星标收藏</label>
+            <label class="check-label"><input type="checkbox" id="filterHighMatchOnly" /> 🎯 仅看专业高匹配（≥75%）</label>
             <span class="result-count" id="jobsResultCount">共 0 条记录</span>
           </div>
         </div>
@@ -262,13 +423,12 @@
             <table class="data-table">
               <thead>
                 <tr>
-                  <th style="width:36px;"></th>
-                  <th>企业与岗位</th>
+                  <th style="width:34px;"></th>
+                  <th>企业与岗位 / 专业匹配</th>
                   <th>行业 / 学历</th>
-                  <th>城市 / 薪资</th>
+                  <th>考核流程与笔试主要考什么</th>
                   <th>截止日期</th>
                   <th>投递状态</th>
-                  <th>来源</th>
                   <th style="text-align:right;">操作</th>
                 </tr>
               </thead>
@@ -530,6 +690,37 @@
                 <option value="rejected">已结束/婉拒</option>
               </select>
             </div>
+          </div>
+          <div class="form-row-3">
+            <div class="field">
+              <label>考核形式</label>
+              <select id="jobExamMode">
+                <option value="笔试+面试">笔试+面试</option>
+                <option value="仅面试">仅面试（免笔试）</option>
+                <option value="测评+面试">测评+面试</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>面试形式</label>
+              <select id="jobInterviewFormat">
+                <option value="结构化">结构化</option>
+                <option value="无领导小组">无领导小组</option>
+                <option value="结构化+无领导">结构化+无领导</option>
+                <option value="半结构化">半结构化</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>盲面类型</label>
+              <select id="jobBlindMode">
+                <option value="非盲面">非盲面（公开简历）</option>
+                <option value="单盲">单盲</option>
+                <option value="双盲">双盲</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label>笔试主要考什么</label>
+            <input type="text" id="jobWrittenExam" placeholder="例如：EPI行测 + 英语 + 金融/三农综合知识 + 性格测试" />
           </div>
           <div class="field">
             <label>关键词标签（逗号分隔）</label>
