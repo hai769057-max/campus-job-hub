@@ -700,7 +700,8 @@ async function fetchLiveV2exJobs() {
   const controller = new AbortController();
   const t = setTimeout(() => controller.abort(), 10000);
   try {
-    const resp = await fetch('https://www.v2ex.com/feed/tab/jobs.xml', {
+    // Use pure /feed/jobs.xml (NOT /feed/tab/jobs.xml which mixes career venting/discussion posts!)
+    const resp = await fetch('https://www.v2ex.com/feed/jobs.xml', {
       headers: { 'User-Agent': 'CampusJobHub-CloudSync/1.0' },
       signal: controller.signal,
     });
@@ -708,27 +709,38 @@ async function fetchLiveV2exJobs() {
     const xml = await resp.text();
     const entries = xml.match(/<entry\b[\s\S]*?<\/entry>/gi) || [];
     const items = [];
-    for (const blk of entries.slice(0, 12)) {
+    // Strict campus/intern/hiring whitelist + anti-chatter filter
+    const MUST_HIRE = /(校招|应届|实习|内推|诚聘|直招|招聘)/;
+    const BLOCK_CHATTER = /[？?]|怎么办|求助|降薪|失业|吐槽|面后感|请教|问下|大家|如何提升|怎么看|是不是|为什么|外行|求建议|劝退|辞职|裁员/;
+
+    for (const blk of entries) {
+      if (items.length >= 8) break;
       const tm = blk.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
       const lm = blk.match(/<link[^>]*href=["']([^"']+)["'][^>]*>/i);
       const rawTitle = (tm ? tm[1] : '').replace(/<[^>]+>/g, '').trim();
       const link = lm ? lm[1].trim() : '';
       if (!rawTitle || !link) continue;
+      if (!MUST_HIRE.test(rawTitle) || BLOCK_CHATTER.test(rawTitle)) continue;
+
+      // Extract cleaner company/tag prefix if formatted like "[City] Company ..."
+      const cleaned = rawTitle.replace(/^[\[【][^\]】]+[\]】]\s*/, '').trim();
+      const companyGuess = (cleaned.split(/[\s\-—|，,：:]+/)[0] || cleaned).slice(0, 18);
+
       items.push({
-        company: rawTitle.slice(0, 18),
+        company: companyGuess,
         title: rawTitle,
         industry: '互联网/AI科技',
         degree: '本科/硕士',
         recruit_type: /实习/.test(rawTitle) ? '实习' : '校招全职',
-        cities: '全国/远程',
-        salary: '面议',
+        cities: (rawTitle.match(/北京|上海|深圳|广州|杭州|成都|南京|武汉|西安|远程/) || ['全国/详见原帖'])[0],
+        salary: (rawTitle.match(/\d+[kK]\s*[-~至]\s*\d+[kK]/) || ['面议'])[0],
         deadline: '',
         open_status: '实时开放/可投',
-        next_batch_hint: '云端 RSS 实时抓取到的最新发布招聘帖',
+        next_batch_hint: '已过滤水帖，仅保留带校招/实习/内推/招聘字样的最新岗位帖',
         apply_url: link,
-        source_name: 'V2EX 酷工作公开 RSS',
+        source_name: 'V2EX 酷工作（已过滤纯招聘）',
         source_type: 'collected',
-        tags: '云端RSS实时',
+        tags: '实时在招,已去水帖',
         summary: rawTitle,
         preferred_majors: ['计算机/AI/软件'],
         exam_mode: '仅面试',
@@ -737,7 +749,7 @@ async function fetchLiveV2exJobs() {
         written_exam_content: '多数初创/技术团队无统一笔试，直接由技术负责人进行项目与代码面试',
       });
     }
-    return { ok: true, items, message: `云端实时拉取 ${items.length} 条最新帖子` };
+    return { ok: true, items, message: `已严格过滤水帖，保留 ${items.length} 条真实招聘帖` };
   } catch (err) {
     return { ok: false, items: [], message: `拉取跳过：${err.message}` };
   } finally {
@@ -791,7 +803,7 @@ async function main() {
 
   const sources = [
     { name: '精选本硕校招名录（真实周期标注，无虚构截止日）', type: '官方周期核验', url: 'Curated Verified Schedule', industry_default: '全行业', status: 'ok', message: `已收录 ${BASE_JOBS.length + sampleJson.length + sampleMd.length} 家（已标注秋招截止/待春招/分批补录）` },
-    { name: 'V2EX 酷工作公开 RSS', type: 'RSS / Atom', url: 'https://www.v2ex.com/feed/tab/jobs.xml', industry_default: '互联网/AI科技', status: v2ex.ok ? 'ok' : 'pending', message: v2ex.message },
+    { name: 'V2EX 酷工作纯招聘节点（严格去水帖）', type: 'RSS / Atom', url: 'https://www.v2ex.com/feed/jobs.xml', industry_default: '互联网/AI科技', status: v2ex.ok ? 'ok' : 'pending', message: v2ex.message },
   ];
 
   fs.copyFileSync(path.join(ROOT, 'public', 'css', 'style.css'), path.join(DOCS, 'css', 'style.css'));
