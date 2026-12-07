@@ -19,6 +19,7 @@
   };
   const VIEW_TITLES = {
     hub: ['主流招聘网站聚合搜索', '阿盟本硕校招雷达 · 14大主流渠道一站直达，统一追踪网申'],
+    talent: ['🏫 211高校就业信息网 & 各地硕博人才引进', '直达 24 所重点 211/985 一手校招源与 14 省市免笔试优才/安家补贴政策'],
     match: ['🎯 专业匹配度预测', '根据你的学历、专业方向与加分技能，智能测算每家企业的投递匹配分与备考重点'],
     salary: ['💰 本硕校招薪资行情与 Offer 对比', '对比各行业本硕参考年包、隐性福利与真实时薪性价比，帮你做出最优 Offer 决策'],
     resume: ['✍️ GitHub 开源简历技巧 Skill & 一键定制生成', '基于 Google XYZ / STAR 法则与高星开源校招简历指南，按银行/央国企/大厂定向生成一页纸简历'],
@@ -285,6 +286,7 @@
     const [t, sub] = VIEW_TITLES[v] || ['', ''];
     document.getElementById('pageTitle').textContent = t;
     document.getElementById('pageSubtitle').textContent = sub;
+    if (v === 'talent') renderTalentView();
     if (v === 'match') renderMatchView();
     if (v === 'salary') renderSalaryView();
     if (v === 'resume') renderResumeStudio();
@@ -1043,6 +1045,19 @@
     ['salFilterIndustry', 'salSort'].forEach((id) => {
       document.getElementById(id).addEventListener('change', renderSalaryTable);
     });
+
+    // Talent & 211 University Portals wiring
+    document.getElementById('talentSearchInput').addEventListener('input', renderTalentPrograms);
+    document.getElementById('talentRegionFilter').addEventListener('change', renderTalentPrograms);
+    document.getElementById('chkNoExamOnly').addEventListener('change', renderTalentPrograms);
+    document.querySelectorAll('#uniCategoryTabs .pill').forEach((p) => {
+      p.addEventListener('click', () => {
+        document.querySelectorAll('#uniCategoryTabs .pill').forEach((x) => x.classList.remove('active'));
+        p.classList.add('active');
+        activeUniCat = p.dataset.ucat;
+        renderUniPortals();
+      });
+    });
     document.getElementById('resTrack').addEventListener('change', saveAndRenderResume);
     document.getElementById('btnCopyResumeMd').addEventListener('click', async () => {
       const md = buildResumeMarkdown(readResumeForm());
@@ -1050,6 +1065,268 @@
       toast('已复制 Markdown 格式简历，可直接粘贴使用', 'success');
     });
     document.getElementById('btnPrintResume').addEventListener('click', () => window.print());
+  }
+
+  // ===== 24 Key 211/985 University Career Portals & 14 Regional Talent Programs =====
+  const TALENT_PROGRAMS = [
+    {
+      province: '河南省',
+      region: '华中',
+      name: '中国·河南招才引智创新发展大会 & 各地市高层次人才引进',
+      threshold: '硕士/博士（双一流/211优先，部分地市放宽至统招硕士）',
+      exam: '多数地市免笔试 · 直接考核面试（部分需综合测试）',
+      noExam: true,
+      benefits: '事业编/国企编；郑州“郑聚英才”硕士生活补贴1000元/月（领36个月）+ 首次购房补贴5万元；洛阳/南阳/信阳等市另有安家补助与人才公寓',
+      url: 'https://www.zghnrc.gov.cn/',
+      note: '河南户籍/毕业生回豫极高性价比渠道，常年分批在“河南招才引智”及各地市人社局官网发布。',
+    },
+    {
+      province: '重庆市',
+      region: '西南',
+      name: '重庆英才大会 & 各区县事业单位高层次急需紧缺人才考核招聘',
+      threshold: '211/双一流硕士及以上（重庆高校毕业生极其熟悉）',
+      exam: '考核招聘为主（免统考笔试，直接结构化/专业面试）',
+      noExam: true,
+      benefits: '正式事业编制；按区县及人才层次提供安家资助、人才公寓及科研启动支持，主城新区与渝西区县机会密集',
+      url: 'https://rlsbj.cq.gov.cn/',
+      note: '重点紧盯重庆市人社局“事业单位公开招聘”专栏及西南大学/重庆大学就业网同步转载。',
+    },
+    {
+      province: '四川省',
+      region: '西南',
+      name: '四川“蓉漂计划” & 各地市州（绵阳/宜宾/德阳/乐山等）硕博引进',
+      threshold: '双一流/211硕士、博士（含急需紧缺农业/经管/理工类）',
+      exam: '多数市州免笔试 · 直接考核面谈/结构化面试',
+      noExam: true,
+      benefits: '市县直属事业编或重点国企编；部分地市提供 5w–15w 安家补贴 + 人才公寓 + 优先提拔培养',
+      url: 'https://www.scpta.com.cn/',
+      note: '四川各地市州（如宜宾、绵阳、南充、泸州、德阳）春秋两季会组团进高校现场宣讲考核。',
+    },
+    {
+      province: '江苏省',
+      region: '华东',
+      name: '江苏“名校优生”汇集计划（盐城/南通/徐州/连云港/扬州等） & 苏州/南京青年人才补贴',
+      threshold: '双一流高校硕士/博士（部分市对 211 农林经管开放）',
+      exam: '名校优生多为简历初筛 + 直接面谈/结构化（部分加素质测试）',
+      noExam: true,
+      benefits: '全额拨款事业编或市属国企；苏南（苏州/南京/无锡）另享硕博租房补贴 800–1500元/月 + 落户零门槛',
+      url: 'https://jshrss.jiangsu.gov.cn/',
+      note: '江苏苏中苏北“名校优生”待遇好、流程快，往往比省考竞争比低得多！',
+    },
+    {
+      province: '浙江省',
+      region: '华东',
+      name: '浙江各地“青年人才生活补贴” & 县市紧缺专业选聘生/事业编引进',
+      threshold: '全日制硕士/博士（杭州/宁波/嘉兴/绍兴/金华全域普惠）',
+      exam: '紧缺选聘多为直接面试考核；企业就业即可直接申领政府生活补贴',
+      noExam: true,
+      benefits: '杭州硕士一次性生活补贴3万+租房补贴1万/年（连领3年）；宁波/嘉兴/绍兴硕士综合补贴可达 4w–12w',
+      url: 'https://rlsbt.zj.gov.cn/',
+      note: '就算去浙江民企/银行/国企工作，也能通过“浙里办”直接领数万元政府现金补贴！',
+    },
+    {
+      province: '广东省',
+      region: '华南',
+      name: '广东“百万英才汇南粤” / 广深佛莞青年人才引进与基层优才',
+      threshold: '全日制本硕博（粤东西北及珠三角部分区县面向双一流硕士）',
+      exam: '事业单位统考（笔试+面试）与高层次人才免笔试考核并行',
+      noExam: false,
+      benefits: '深圳/广州南沙/珠海/佛山/东莞均有硕博生活及租房补贴（2w–6w+），且“百千万工程”涉农岗需求大',
+      url: 'https://hrss.gd.gov.cn/',
+      note: '关注广东省人社厅及各地市组织部/人才网公告，春招季岗位集中释放。',
+    },
+    {
+      province: '山东省',
+      region: '华东',
+      name: '山东“青年优秀人才引进计划”（济南/青岛/烟台/威海/潍坊等）',
+      threshold: '双一流高校硕士、博士（部分地市不限专业或含农经管理）',
+      exam: '多地采用“面谈初选 + 结构化面试”（免统考笔试，超比例才加初试）',
+      noExam: true,
+      benefits: '正式事业编；青岛/济南/烟台另享硕士每月 1000–1500元 生活补贴（连领3年）+ 购房补贴',
+      url: 'http://hrss.shandong.gov.cn/',
+      note: '山东各市“优选计划/青年人才引进”是考编性价比极高的隐藏通道！',
+    },
+    {
+      province: '湖北省',
+      region: '华中',
+      name: '湖北“荆楚优才” & 武汉/宜昌/襄阳/荆州硕博人才引进',
+      threshold: '双一流/211硕士及以上（部分地市面向所有全日制硕士）',
+      exam: '多数地市事业编人才引进免笔试直接结构化面试',
+      noExam: true,
+      benefits: '全额事业编；宜昌/襄阳等地市提供硕博生活补贴及人才周转房，武汉享大学毕业生落户与安居房折扣',
+      url: 'https://rst.hubei.gov.cn/',
+      note: '宜昌、襄阳、十堰等副中心城市每年春秋两季赴重点高校专场引才。',
+    },
+    {
+      province: '安徽省',
+      region: '华东',
+      name: '安徽“招才引智高校行” & 合肥/芜湖“紫云英”硕博人才计划',
+      threshold: '全日制硕士/博士（211及以上在事业编/国企引进中具优势）',
+      exam: '党政储备/事业编引进多采用考核面试；企业就业享普惠补贴',
+      noExam: true,
+      benefits: '合肥硕士租房补贴 2万元/年（连领3年）；芜湖/滁州/阜阳等地市提供事业编及数万元购房补贴',
+      url: 'https://hrss.ah.gov.cn/',
+      note: '合肥近年产业爆发，生活成本适中且政府对高校毕业生租房补贴兑现极快。',
+    },
+    {
+      province: '福建省',
+      region: '华东',
+      name: '福建省引进生（党政类/企事业类） & 厦门/福州硕博生活补贴',
+      threshold: '重点高校（含双一流/985/指定211）硕士、博士',
+      exam: '以综合素质评估 + 面试考核为主（免行测申论统考）',
+      noExam: true,
+      benefits: '党政引进生参照选调生定级培养；厦门新引进全日制硕士一次性补贴 3万元（免申即享级别效率）',
+      url: 'https://rst.fujian.gov.cn/',
+      note: '厦门、泉州、福州对新入职硕士的现金补贴非常慷慨，值得同步关注。',
+    },
+    {
+      province: '广西壮族自治区',
+      region: '华南',
+      name: '广西急需紧缺高层次人才引进 & 南宁/柳州/桂林硕博优才',
+      threshold: '双一流/211硕士、博士（涉农/经管/规划/理工均常有需求）',
+      exam: '直接考核面试为主（免公共科目笔试）',
+      noExam: true,
+      benefits: '事业编/国企编；南宁/柳州/桂林等地市提供生活补助、安家费与人才住房保障',
+      url: 'http://rst.gxzf.gov.cn/',
+      note: '广西对农业经济、糖业/林果产业规划、生态环保与东盟经贸类硕士需求持续增长。',
+    },
+    {
+      province: '吉林省',
+      region: '东北',
+      name: '吉林“吉人回乡” & 长春市/省直事业单位硕博人才引进',
+      threshold: '全日制硕士/博士（在吉高校及省外双一流毕业生均欢迎）',
+      exam: '部分高校/院所及地市人才引进免笔试直接面试考核',
+      noExam: true,
+      benefits: '长春市对留长高校毕业生提供租房与生活补贴、安家补贴及购房优惠，吉林农大/吉大毕业生回吉优势明显',
+      url: 'http://hrss.jl.gov.cn/',
+      note: '结合农业现代化与黑土地保护战略，吉林涉农院所与国企对农林经管硕士很友好。',
+    },
+    {
+      province: '北京 / 上海',
+      region: '华北西北',
+      name: '上海“双一流硕士直接落户”政策 & 北京优培计划（定向选调/市属企事业）',
+      threshold: '世界一流大学/上海高校及指定双一流学科硕士',
+      exam: '北京优培考行测+申论/专业测试；上海落户看院校与社保合规',
+      noExam: false,
+      benefits: '落户核心红利！上海双一流建设学科硕士（如西南大学等对照当年最新落户细则）可享极大落户加分或直接落户政策',
+      url: 'https://rsj.sh.gov.cn/',
+      note: '每年6月上海人社局发布最新应届生落户评分与直接落户高校名单，务必对照核查。',
+    },
+    {
+      province: '陕西省',
+      region: '华北西北',
+      name: '陕西“秦创原”高层次人才引进 & 西安/杨凌农科城硕博专项',
+      threshold: '硕士/博士（杨凌农业高新技术产业示范区高度青睐农林经管）',
+      exam: '部分科研机构与区县高层次引进直接考核面试',
+      noExam: true,
+      benefits: '杨凌示范区（国家级农高区）与西安高新区提供硕博安家补贴、人才公寓及农业科技成果转化平台',
+      url: 'http://rst.shaanxi.gov.cn/',
+      note: '杨凌作为中国唯一农业高新技术产业示范区，对农业管理/农经硕士非常对口。',
+    },
+  ];
+
+  const UNI_PORTALS = [
+    // 农林与涉农强校（6）
+    { name: '西南大学就业信息网', city: '重庆', tier: '双一流·211', cat: '农林涉农强校', tags: '川渝宣讲会·选调生·涉农/经管/师范强', url: 'https://bkjy.swu.edu.cn/' },
+    { name: '中国农业大学就业创业网', city: '北京', tier: '双一流·985', cat: '农林涉农强校', tags: '涉农央企总部·农行/中粮/先正达首选校', url: 'https://scc.cau.edu.cn/' },
+    { name: '南京农业大学就业信息网', city: '南京', tier: '双一流·211', cat: '农林涉农强校', tags: '长三角涉农/金融/快消/名校优生极多', url: 'https://njau.91job.org.cn/' },
+    { name: '华中农业大学就业信息网', city: '武汉', tier: '双一流·211', cat: '农林涉农强校', tags: '华中农牧龙头·科研院所·选调生丰富', url: 'https://hzau.91wllm.com/' },
+    { name: '西北农林科技大学就业网', city: '杨凌/西安', tier: '双一流·985', cat: '农林涉农强校', tags: '985定向选调·涉农国央企·西部人才引进', url: 'https://job.nwafu.edu.cn/' },
+    { name: '四川农业大学就业信息网', city: '成都/雅安', tier: '双一流·211', cat: '农林涉农强校', tags: '成渝涉农企业·四川市州人才引进直通', url: 'https://job.sicau.edu.cn/' },
+
+    // 综合 985/211 名校（12）
+    { name: '清华大学学生职业发展指导中心', city: '北京', tier: '双一流·985', cat: '综合985/211', tags: '全国最高规格选调/央企/大厂最早发布源', url: 'https://career.tsinghua.edu.cn/' },
+    { name: '北京大学学生就业指导服务中心', city: '北京', tier: '双一流·985', cat: '综合985/211', tags: '各省定向选调/金融投行/智库/国际组织', url: 'https://scc.pku.edu.cn/' },
+    { name: '郑州大学就业创业网', city: '郑州', tier: '双一流·211', cat: '综合985/211', tags: '河南本土最大宣讲中心·招才引智一手源', url: 'https://job.zzu.edu.cn/' },
+    { name: '吉林大学学生就业创业指导中心', city: '长春', tier: '双一流·985', cat: '综合985/211', tags: '东北最全校招宣讲·央国企/汽车/银行密集', url: 'https://jdjyw.jlu.edu.cn/' },
+    { name: '重庆大学毕业生就业信息网', city: '重庆', tier: '双一流·985', cat: '综合985/211', tags: '川渝核心985·重庆英才/国央企/制造业大厂', url: 'https://www.job.cqu.edu.cn/' },
+    { name: '四川大学就业网', city: '成都', tier: '双一流·985', cat: '综合985/211', tags: '西南第一综合校招源·全行业宣讲覆盖广', url: 'https://jy.scu.edu.cn/' },
+    { name: '武汉大学学生就业指导服务中心', city: '武汉', tier: '双一流·985', cat: '综合985/211', tags: '华中名企总部宣讲·金融/互联网/选调极多', url: 'https://xsjy.whu.edu.cn/' },
+    { name: '浙江大学就业指导与服务中心', city: '杭州', tier: '双一流·985', cat: '综合985/211', tags: '长三角大厂/AI科技/浙江各地人才引进首发', url: 'https://www.career.zju.edu.cn/' },
+    { name: '南京大学学生就业指导中心', city: '南京', tier: '双一流·985', cat: '综合985/211', tags: '江苏名校优生/金融机构/科研院所极全', url: 'https://job.nju.edu.cn/' },
+    { name: '中山大学就业管理系统', city: '广州', tier: '双一流·985', cat: '综合985/211', tags: '大湾区央国企/广深银行/快消互联网集中地', url: 'https://career.sysu.edu.cn/' },
+    { name: '山东大学学生就业创业信息网', city: '济南/青岛', tier: '双一流·985', cat: '综合985/211', tags: '山东青年人才引进/电网/国企/制造业龙头', url: 'https://www.job.sdu.edu.cn/' },
+    { name: '厦门大学学生就业创业指导中心', city: '厦门', tier: '双一流·985', cat: '综合985/211', tags: '东南经管/四大/银行/福建引进生重要入口', url: 'https://jyzd.xmu.edu.cn/' },
+
+    // 理工与财经强校（6）
+    { name: '上海交通大学就业信息网', city: '上海', tier: '双一流·985', cat: '理工财经强校', tags: '上海核心科技/金融/外企/国央企宣讲源', url: 'https://www.job.sjtu.edu.cn/' },
+    { name: '复旦大学学生职业发展教育服务中心', city: '上海', tier: '双一流·985', cat: '理工财经强校', tags: '头部券商/咨询/银行总行/国际组织', url: 'https://career.fudan.edu.cn/' },
+    { name: '西安交通大学就业创业信息网', city: '西安', tier: '双一流·985', cat: '理工财经强校', tags: '西北最强校招源·电网/军工院所/芯片能源', url: 'https://job.xjtu.edu.cn/' },
+    { name: '华南理工大学就业在线', city: '广州', tier: '双一流·985', cat: '理工财经强校', tags: '珠三角制造业/新能源/大厂/金融科技', url: 'https://jyzx.scut.edu.cn/' },
+    { name: '中央财经大学就业信息网', city: '北京', tier: '双一流·211', cat: '理工财经强校', tags: '六大行/政策性银行/券商/四大专项校招', url: 'https://scc.cufe.edu.cn/' },
+    { name: '苏州大学就业信息网', city: '苏州', tier: '双一流·211', cat: '理工财经强校', tags: '苏州工业园区外企/生物医药/长三角优才', url: 'https://suda.91job.org.cn/' },
+  ];
+
+  let activeUniCat = 'all';
+
+  function renderTalentPrograms() {
+    const q = document.getElementById('talentSearchInput').value.trim().toLowerCase();
+    const reg = document.getElementById('talentRegionFilter').value;
+    const noExamOnly = document.getElementById('chkNoExamOnly').checked;
+
+    const list = TALENT_PROGRAMS.filter((t) => {
+      if (reg !== 'all' && t.region !== reg) return false;
+      if (noExamOnly && !t.noExam) return false;
+      if (q && !`${t.province} ${t.name} ${t.threshold} ${t.benefits} ${t.note}`.toLowerCase().includes(q)) return false;
+      return true;
+    });
+
+    const grid = document.getElementById('talentProgramsGrid');
+    grid.innerHTML = list.length
+      ? list
+          .map(
+            (t) => `
+          <article class="talent-card ${t.noExam ? 'no-exam-card' : ''}">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+              <div>
+                <div style="font-weight:800;font-size:14.5px;">${esc(t.province)} · ${esc(t.name)}</div>
+                <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:5px;">
+                  <span class="tag tag-indigo">${esc(t.region)}</span>
+                  <span class="tag ${t.noExam ? 'tag-green' : 'tag-amber'}">${t.noExam ? '⚡ 含免笔试/考核面试通道' : '笔试+面试'}</span>
+                </div>
+              </div>
+              <a class="btn btn-sm btn-primary" href="${esc(t.url)}" target="_blank" rel="noopener">官网 ↗</a>
+            </div>
+            <div class="muted small"><strong>学历门槛：</strong>${esc(t.threshold)}</div>
+            <div class="muted small"><strong>考核方式：</strong>${esc(t.exam)}</div>
+            <div style="font-size:12.5px;background:var(--surface-subtle);padding:8px 10px;border-radius:7px;color:var(--text);">
+              <strong>💰 编制与补贴：</strong>${esc(t.benefits)}
+            </div>
+            <div class="muted small">💡 ${esc(t.note)}</div>
+          </article>
+        `
+          )
+          .join('')
+      : `<div class="muted">暂无匹配的地区人才引进项目。</div>`;
+  }
+
+  function renderUniPortals() {
+    const list = activeUniCat === 'all' ? UNI_PORTALS : UNI_PORTALS.filter((u) => u.cat === activeUniCat);
+    document.getElementById('uniPortalsGrid').innerHTML = list
+      .map(
+        (u) => `
+        <div class="uni-card">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px;">
+            <div style="font-weight:700;font-size:13.5px;">${esc(u.name)}</div>
+            <span class="tag tag-indigo">${esc(u.city)}</span>
+          </div>
+          <div style="display:flex;gap:5px;flex-wrap:wrap;">
+            <span class="tag tag-green">${esc(u.tier)}</span>
+            <span class="tag">${esc(u.cat)}</span>
+          </div>
+          <div class="muted small" style="flex:1;">${esc(u.tags)}</div>
+          <div style="padding-top:6px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;">
+            <a class="btn btn-sm btn-outline btn-block" href="${esc(u.url)}" target="_blank" rel="noopener">直达该校就业信息网 ↗</a>
+          </div>
+        </div>
+      `
+      )
+      .join('');
+  }
+
+  function renderTalentView() {
+    renderTalentPrograms();
+    renderUniPortals();
   }
 
   // ===== Salary Insights & Offer Comparator =====

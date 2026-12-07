@@ -25,6 +25,11 @@
           <span class="nav-label">聚合搜索</span>
           <span class="nav-badge" id="badgePlatforms">14</span>
         </button>
+        <button class="nav-item" data-view="talent">
+          <span class="nav-icon">🏫</span>
+          <span class="nav-label">211就业网&amp;人才引进</span>
+          <span class="nav-badge">38</span>
+        </button>
         <button class="nav-item" data-view="match">
           <span class="nav-icon">🎯</span>
           <span class="nav-label">专业匹配预测</span>
@@ -225,6 +230,48 @@
             <button class="btn btn-sm btn-ghost" id="btnGoJobsFromSnapshot">进入完整企业库 →</button>
           </div>
           <div class="industry-bars" id="industryBars"></div>
+        </div>
+      </section>
+
+      <!-- VIEW 1.2: 211 Universities Career Portals & Regional Talent Introduction -->
+      <section class="view" id="view-talent">
+        <div class="card search-hero">
+          <div class="card-head-row">
+            <div>
+              <h2>🌟 各地硕博高层次人才引进 / 优才计划（很多免笔试直接面试拿编+补贴！）</h2>
+              <p class="muted small">汇总全国 14 个重点省市面向 211 / 双一流硕士的人才引进、名校优生与生活安家补贴官方入口，支持按地区与“免笔试直接考核”筛选</p>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+              <input type="text" id="talentSearchInput" class="compact-sel" style="min-width:210px;" placeholder="搜省份、城市、补贴、选调/优才..." />
+              <select id="talentRegionFilter" class="compact-sel">
+                <option value="all">全部地区</option>
+                <option value="华中">华中（河南/湖北）</option>
+                <option value="西南">西南（重庆/四川）</option>
+                <option value="华东">华东（苏/浙/鲁/皖/闽）</option>
+                <option value="华南">华南（广东/广西）</option>
+                <option value="东北">东北（吉林）</option>
+                <option value="华北西北">华北/西北（京沪/陕西）</option>
+              </select>
+              <label class="check-label"><input type="checkbox" id="chkNoExamOnly" /> ⚡ 仅看免笔试/考核面试</label>
+            </div>
+          </div>
+          <div class="talent-grid" id="talentProgramsGrid"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head-row">
+            <div>
+              <h3>🏫 全国 24 所重点 211 / 985 高校官方就业信息网（校招最上游一手源）</h3>
+              <p class="muted small">央国企宣讲会、定向选调、科研院所与各地人才引进通常最先发布在重点高校就业网上，强烈建议跨校刷邻近 211/985 就业网！</p>
+            </div>
+            <div class="pill-tabs" id="uniCategoryTabs">
+              <button class="pill active" data-ucat="all">全部高校(24)</button>
+              <button class="pill" data-ucat="农林涉农强校">🌾 农林涉农强校</button>
+              <button class="pill" data-ucat="综合985/211">🏛️ 综合名校</button>
+              <button class="pill" data-ucat="理工财经强校">⚙️ 理工/财经强校</button>
+            </div>
+          </div>
+          <div class="uni-grid" id="uniPortalsGrid"></div>
         </div>
       </section>
 
